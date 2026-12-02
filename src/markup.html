@@ -275,7 +275,7 @@
           <ol class="corp-steps">
             <li><b>Tell us the basics</b><span>How many participants, when and where.</span></li>
             <li><b>Choose your DIY activity</b><span>Squishies, NOMI clickers or both, plus any add-ons.</span></li>
-            <li><b>Send your request as a company</b><span>Add your company name for the invoice and verify your email with a 6-digit code.</span></li>
+            <li><b>Send your request as a company</b><span>Add your company name for the invoice and the email for your quotation.</span></li>
             <li><b>We confirm on WhatsApp</b><span>Then we send a quotation and invoice. Nothing to pay now.</span></li>
           </ol>
           <a class="btn btn-primary btn-xl" href="#plan-1" data-company>Plan your company event <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -554,7 +554,7 @@
       <!-- STEP 4: REQUEST (section id kept as wstep-5) -->
       <section class="wstep" id="wstep-5" aria-labelledby="ws5-h" hidden>
         <p class="eyebrow">Step 4</p><h2 id="ws5-h" tabindex="-1">Request availability.</h2>
-        <p class="wlead">Tell us how to reach you and verify your email. There’s nothing to pay now: we email your quotation straight away, then confirm availability on WhatsApp.</p>
+        <p class="wlead">Tell us how to reach you. There’s nothing to pay now: we email your quotation straight away, then confirm availability on WhatsApp.</p>
         <details class="acc acc-card plan-review" open hidden>
           <summary>Your plan <span class="acc-meta" id="recap-total">$0.00</span></summary>
           <div class="acc-body">
@@ -610,11 +610,10 @@
                 <p class="wa-note"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>We’ll reach out on <b>WhatsApp</b> to confirm your party, so please use a number that has WhatsApp.</span></p>
                 <div class="tel-row"><span class="tel-cc"><span class="tel-cc-face" id="tel-cc-face" aria-hidden="true">🇸🇬 +65</span><select name="phoneCountry" id="phone-country" aria-label="Country code" autocomplete="tel-country-code"></select></span><input name="phone" id="req-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="8123 4567" maxlength="20" required aria-describedby="phone-hint"></div>
                 <span class="hint" id="phone-hint">Singapore mobile numbers have 8 digits.</span></div>
-              <div class="field full otp-field" id="otp-field">
+              <div class="field full" id="email-field">
                 <label for="req-email">Email address</label>
-                <div class="otp-row"><input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" required aria-describedby="otp-status"><button type="button" class="btn btn-ghost otp-btn" id="otp-send">Send code</button></div>
-                <div class="otp-row" id="otp-code-row" hidden><input id="otp-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" aria-label="6-digit code from your email"><button type="button" class="btn btn-primary otp-btn" id="otp-verify">Verify</button></div>
-                <p class="hint otp-status" id="otp-status" aria-live="polite">We’ll email you a 6-digit code to confirm it’s you.</p>
+                <input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint">
+                <p class="hint" id="email-hint">We email your quotation here.</p>
               </div>
               <label class="field full">Anything else we should know? <span class="hint">Optional: access, parking or setup details. Please share dietary needs with your coordinator directly.</span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
               <label class="field"><span>Referral code <span class="opt-tag">(optional)</span></span><input name="referralCode" id="ref-code" maxlength="16" placeholder="e.g. MIA-K7Q2" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="hint" id="ref-hint">From a friend? New customers get $10 off their first hosted party.</span></label>

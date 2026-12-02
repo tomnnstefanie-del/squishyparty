@@ -14,7 +14,6 @@ import { activityName } from '../lib/pricing.js';
 import { giftArm, giftDepositBy } from '../lib/gift.js';
 import { addonName } from '../lib/pricing.js';
 import { postOnly, readJson, assertSameOrigin, clientIp, limiter, fail, HttpError } from '../lib/http.js';
-import { checkVerified } from '../lib/otp.js';
 import { mailConfigured, sendMail } from '../lib/mail.js';
 import { confirmationEmail } from '../lib/emails.js';
 import { recordRequest, statsConfigured, vendorsOf, matchCustomer } from '../lib/stats.js';
@@ -50,8 +49,8 @@ export default async function handler(req, res) {
     // Bots that fill the hidden field get a normal-looking reply, but nothing is sent.
     if (data.honeypot) { console.warn('[request] honeypot triggered', ref); return res.status(200).json({ ok: true, ref }); }
 
-    if (!checkVerified(data.contact.email, data.emailToken)) throw new HttpError(400, 'Please verify your email address first.', 'email');
-    const contact = { ...data.contact, emailVerified: true };
+    // No email code any more (owner, 3 Dec 2026): the email is where we send the quotation. Rate limits and the hidden bot field stay.
+    const contact = { ...data.contact, emailVerified: false };
 
     const site = (process.env.SITE_URL || 'https://confetticlub.vercel.app').replace(/\/$/, '');
     const shareCode = makeReferralCode(contact.parentName);

@@ -1664,50 +1664,9 @@
     });
     syncFaces();
   })();
-  /* ---------- Email verification (6-digit code by email) ---------- */
-  var OTP = { email:'', token:'', verified:'', cooldown:0, timer:null };
+  /* ---------- Email (no code: owner, 3 Dec 2026, the quotation is emailed here) ---------- */
   function normEmail(v){ return String(v || '').trim().toLowerCase(); }
   function isWebProto(){ try { return /^https?:$/.test(location.protocol); } catch (e) { return false; } }
-  function otpStatus(msg, kind){ var st = $('otp-status'); st.textContent = msg; st.className = 'hint otp-status' + (kind ? ' ' + kind : ''); }
-  function otpUI(){
-    var em = $('req-email'), ok = !!OTP.verified && OTP.email === normEmail(em.value);
-    $('otp-field').classList.toggle('verified', ok);
-    $('otp-send').hidden = ok; $('otp-code-row').hidden = ok || !OTP.token || OTP.email !== normEmail(em.value);
-    var send = $('otp-send'); send.disabled = OTP.cooldown > 0; send.textContent = OTP.cooldown > 0 ? 'Resend in ' + OTP.cooldown + 's' : OTP.token && OTP.email === normEmail(em.value) ? 'Resend' : 'Send code';
-    if (ok) { otpStatus('Email verified.', 'ok'); em.removeAttribute('aria-invalid'); }
-  }
-  function otpCall(body){
-    return fetch('/api/otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status, body:j}; }); });
-  }
-  $('req-email').addEventListener('input', function(){ if (OTP.email !== normEmail(this.value)) { OTP.verified = ''; } otpUI(); if (!OTP.verified) otpStatus('We’ll email you a 6-digit code to confirm it’s you.'); });
-  $('otp-send').addEventListener('click', function(){
-    var em = $('req-email'), v = normEmail(em.value);
-    if (!em.checkValidity() || !v) { em.setAttribute('aria-invalid','true'); otpStatus('Please enter a valid email address first.', 'err'); em.focus(); return; }
-    if (!isWebProto()) { otpStatus('This is an offline preview. Email codes are sent from the live website.', 'err'); return; }
-    var btn = this; btn.disabled = true; btn.textContent = 'Sending…';
-    otpCall({ action:'send', email:v }).then(function(res){
-      if (res.status === 200 && res.body.ok) {
-        OTP.email = v; OTP.token = res.body.token; OTP.verified = ''; OTP.cooldown = 30;
-        clearInterval(OTP.timer); OTP.timer = setInterval(function(){ OTP.cooldown--; if (OTP.cooldown <= 0) clearInterval(OTP.timer); otpUI(); }, 1000);
-        otpUI(); otpStatus('We’ve emailed a 6-digit code to ' + v + '. Check your spam folder if it’s not there in a minute.', 'ok'); $('otp-code').value = ''; $('otp-code').focus();
-        track('otp_sent', {});
-      } else { otpUI(); otpStatus(res.body.error || 'We couldn’t send the code just now. Please try again.', 'err'); }
-    }).catch(function(){ otpUI(); otpStatus('We couldn’t reach our server. Please check your connection and try again.', 'err'); });
-  });
-  function verifyCode(){
-    var code = $('otp-code').value.replace(/\D/g, '');
-    if (code.length !== 6) { otpStatus('Enter the 6-digit code from your email.', 'err'); $('otp-code').focus(); return; }
-    var btn = $('otp-verify'); btn.disabled = true; btn.textContent = 'Checking…';
-    otpCall({ action:'verify', email:OTP.email, code:code, token:OTP.token }).then(function(res){
-      btn.disabled = false; btn.textContent = 'Verify';
-      if (res.status === 200 && res.body.ok) { OTP.verified = res.body.verified; otpUI(); track('otp_verified', {}); }
-      else { otpStatus(res.body.error || 'That code didn’t work. Please try again.', 'err'); $('otp-code').value = ''; $('otp-code').focus(); }
-    }).catch(function(){ btn.disabled = false; btn.textContent = 'Verify'; otpStatus('We couldn’t reach our server. Please try again.', 'err'); });
-  }
-  $('otp-verify').addEventListener('click', verifyCode);
-  $('otp-code').addEventListener('input', function(){ var c = this.value.replace(/\D/g, '').slice(0, 6); if (c !== this.value) this.value = c; if (c.length === 6) verifyCode(); });
-  $('otp-code').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); verifyCode(); } });
 
   /* ---------- Who the booking is for (family or company) ---------- */
   function isCompany(){ var r = bf.querySelector('input[name="bookingFor"]:checked'); return !!r && r.value === 'company'; }
@@ -1770,7 +1729,6 @@
       if (!i.checkValidity()) flag(i, i.validity.valueMissing ? 'Please fill this in.' : i.name === 'postalCode' ? 'Enter a 6-digit Singapore postal code.' : i.name === 'phone' ? checkPhone($('phone-country').value, i.value).error : 'Please check this.');
     });
     if (!S.timeOk && bad.indexOf($('req-end')) < 0) flag($('req-end'), 'The end time needs to be after the start time.');
-    var em = $('req-email'); if (isWebProto() && bad.indexOf(em) < 0 && !(OTP.verified && OTP.email === normEmail(em.value))) { bad.push(em); em.setAttribute('aria-invalid','true'); otpStatus('Please verify your email: tap “Send code”, then enter the code we email you.', 'err'); }
     err.hidden = false;
     track(bad.length ? 'request_invalid' : 'request_submitted', bad.length ? {fields:bad.map(function(i){ return i.name; }).join(',')} : {});
     if (bad.length) { err.textContent = 'Please check the highlighted details.'; (bad[0].classList.contains('tp-native') ? bad[0].previousSibling : bad[0]).focus(); return; }
@@ -1785,7 +1743,7 @@
       bookingFor: isCompany() ? 'company' : 'family', wantQuote: true,
       corporate: isCompany() ? { detailed: !$('corp-package').checked, procurement: $('corp-procurement').checked, occasion: $('corp-occasion').value, yearly: $('corp-yearly').checked } : null,
       referral: { code:($('ref-code').value || '').trim(), source:REF.source || '', sticker:REF.source === 'capsule' ? ($('sticker-name').value || '').trim() : '', gift:REF.giftArm || '', giftAt:REF.giftAt || 0, outlet:REF.outlet || '', firstAt:REF.partyAt || 0, partyItem:partyGift() ? giftPickItem() : '' },
-      client: { totalCents:T.total }, emailToken: OTP.verified && OTP.email === normEmail(d.get('email')) ? OTP.verified : ''
+      client: { totalCents:T.total }
     };
     var btn = $('booking-submit'); btn.setAttribute('aria-busy','true'); btn.disabled = true; btn.textContent = 'Sending…';
     err.hidden = true;
@@ -1807,7 +1765,6 @@
           render(true, 'Request received. Reference ' + res.body.ref + (res.body.bookingFor === 'company' ? '. Your quotation is in your email; we’ll invoice your company once we confirm.' : '. Your quotation is in your email.'));
           return;
         }
-        if (res.body && res.body.field === 'email') { OTP.verified = ''; otpUI(); }
         fail(res.status === 429 ? 'You’ve sent a few requests just now. Please wait a minute and try again.' : (res.status === 400 || res.status === 503) && res.body.error ? res.body.error : 'We couldn’t send your request just now. Please try again in a minute.');
       })
       .catch(function(){ clearTimeout(timer); fail('We couldn’t reach our server. Please check your connection and try again.'); });
