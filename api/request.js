@@ -107,8 +107,9 @@ export default async function handler(req, res) {
     }
 
     // The confirmation email is a courtesy: if it fails, the request has still reached you.
-    let emailed = true;
-    try { await sendMail({ to: contact.email, ...confirmationEmail({ ref, plan: data.plan, contact, price, quote, corporate: data.corporate, changeUrl: statsConfigured() ? changeLink(site, ref) : '' }) }); }
+    // Email is optional: no email, no confirmation email (we send the quotation on WhatsApp from the Telegram copy).
+    let emailed = !!contact.email;
+    if (contact.email) try { await sendMail({ to: contact.email, ...confirmationEmail({ ref, plan: data.plan, contact, price, quote, corporate: data.corporate, changeUrl: statsConfigured() ? changeLink(site, ref) : '' }) }); }
     catch (e) { emailed = false; console.error('[request] confirmation email failed', ref, e.message); }
 
     return res.status(200).json({ ok: true, ref, emailed, quoted: !!(quote && emailed), bookingFor: data.bookingFor, totalCents: price.totalCents });

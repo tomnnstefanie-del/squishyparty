@@ -46,7 +46,7 @@ async function sendRevision(ref, n, by) {
     detailed: !!(c.corporate && c.corporate.detailed), experienceName: activityName(rev.plan), revision: n, paidCents: paid, prevTotalCents: rev.prevTotalCents,
     contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site });
   const filename = `Confetti-Club-Quotation-Q-${ref}-R${n}.pdf`;
-  await sendMail({ to: c.email, ...revisedQuotationEmail({ ref, n, plan: rev.plan, contact: c, totalCents: rev.totalCents - discount, prevTotalCents: rev.prevTotalCents, paidCents: paid, diff: rev.diff, pdf, filename }) });
+  if (c.email) await sendMail({ to: c.email, ...revisedQuotationEmail({ ref, n, plan: rev.plan, contact: c, totalCents: rev.totalCents - discount, prevTotalCents: rev.prevTotalCents, paidCents: paid, diff: rev.diff, pdf, filename }) });
   const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID, apiBase = process.env.TELEGRAM_API_BASE || undefined;
   if (token && chatId) {
     try {

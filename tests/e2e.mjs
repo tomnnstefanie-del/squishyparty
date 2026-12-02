@@ -175,6 +175,10 @@ try {
   ok('ticking “Email me a PDF quotation” attaches the PDF to the email and posts a copy to Telegram');
   x = await api({ ...base, emailToken: '' }, { 'X-Forwarded-For': '10.0.0.6' });
   assert.equal(x.s, 200); ok('a request goes through without an email code');
+  const mailsBefore = mails().length;
+  x = await api({ ...base, contact: { ...base.contact, email: '' } }, { 'X-Forwarded-For': '10.0.9.1' });
+  assert.equal(x.s, 200); assert.equal(x.b.emailed, false); assert.equal(mails().length, mailsBefore); assert.ok(sent().at(-1).text.includes('No email given'));
+  ok('email is optional: no email, no email sent, and Telegram says to send the quotation on WhatsApp');
   x = await api({ ...base, bookingFor: 'company', wantQuote: true, contact: { ...base.contact, companyName: 'Acme Pte Ltd', billingEmail: 'finance@acme.sg' } }, { 'X-Forwarded-For': '10.0.0.8' });
   assert.equal(x.s, 200); assert.equal(x.b.bookingFor, 'company'); assert.equal(x.b.totalCents, 48500);
   assert.ok(sent().at(-1).text.includes('CORPORATE BOOKING: yes') && mails().at(-1).text.includes('nothing to pay at this stage') && mails().at(-1).attachments.length === 1 && mails().at(-1).subject.includes('Quotation'));
@@ -186,7 +190,7 @@ try {
   assert.ok(mails().at(-1).text.includes('assist with the necessary procurement documentation'));
   ok('corporate options: Telegram flags procurement, PO reference, billing contact and quotation style; the email says our team will help with documents');
   x = await api({ ...base, website: 'http://spam' }, { 'X-Forwarded-For': '10.0.0.5' });
-  assert.equal(x.s, 200); assert.equal(sent().length, before + 5); // the $485 request, the quotation request, the one without an email code and two company bookings, nothing from the bot
+  assert.equal(x.s, 200); assert.equal(sent().length, before + 6); // the $485 request, the quotation request, the one without an email code, the one with no email and two company bookings, nothing from the bot
   ok('honeypot (bot) submissions are dropped silently');
   const g = await p2.evaluate(async () => (await fetch('/api/request')).status);
   assert.equal(g, 405); ok('GET is refused (405)');

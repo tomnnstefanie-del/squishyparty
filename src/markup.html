@@ -611,9 +611,9 @@
                 <div class="tel-row"><span class="tel-cc"><span class="tel-cc-face" id="tel-cc-face" aria-hidden="true">🇸🇬 +65</span><select name="phoneCountry" id="phone-country" aria-label="Country code" autocomplete="tel-country-code"></select></span><input name="phone" id="req-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="8123 4567" maxlength="20" required aria-describedby="phone-hint"></div>
                 <span class="hint" id="phone-hint">Singapore mobile numbers have 8 digits.</span></div>
               <div class="field full" id="email-field">
-                <label for="req-email">Email address</label>
-                <input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint">
-                <p class="hint" id="email-hint">We email your quotation here.</p>
+                <label for="req-email">Email address <span class="opt-tag">(optional)</span></label>
+                <input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-hint">
+                <p class="hint" id="email-hint">Add your email and we send your quotation straight away. Leave it blank and we’ll send it on WhatsApp.</p>
               </div>
               <label class="field full">Anything else we should know? <span class="hint">Optional: access, parking or setup details. Please share dietary needs with your coordinator directly.</span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
               <label class="field"><span>Referral code <span class="opt-tag">(optional)</span></span><input name="referralCode" id="ref-code" maxlength="16" placeholder="e.g. MIA-K7Q2" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="hint" id="ref-hint">From a friend? New customers get $10 off their first hosted party.</span></label>
@@ -623,7 +623,7 @@
             <p class="hint consent-note">By sending this request, you agree we may contact you on WhatsApp and email about it. We use these details only to arrange your party, and we’ll email your quotation (PDF) straight away.</p>
             <div id="booking-error" class="form-error" role="alert" tabindex="-1" hidden></div>
             <button type="button" class="btn btn-primary" id="booking-submit">Send my request</button>
-            <p class="submit-note" id="note-family">Nothing to pay now. Your quotation is emailed straight away, then we confirm availability on WhatsApp.</p>
+            <p class="submit-note" id="note-family">Nothing to pay now. Your quotation comes straight away (by email if you add it, otherwise on WhatsApp), then we confirm availability on WhatsApp.</p>
             <p class="submit-note" id="note-company" hidden>Nothing to pay now. Your quotation is emailed straight away; once we confirm availability, we invoice your company at the same prices shown.</p>
             <a class="ready-link" href="#plan-ready" id="ready-early"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Want a head start? See your to-do list, schedule and invitation</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </form>
