@@ -176,9 +176,9 @@ try {
   x = await api({ ...base, emailToken: '' }, { 'X-Forwarded-For': '10.0.0.6' });
   assert.equal(x.s, 200); ok('a request goes through without an email code');
   const mailsBefore = mails().length;
-  x = await api({ ...base, contact: { ...base.contact, email: '' } }, { 'X-Forwarded-For': '10.0.9.1' });
-  assert.equal(x.s, 200); assert.equal(x.b.emailed, false); assert.equal(mails().length, mailsBefore); assert.ok(sent().at(-1).text.includes('No email given'));
-  ok('email is optional: no email, no email sent, and Telegram says to send the quotation on WhatsApp');
+  x = await api({ ...base, contact: { ...base.contact, email: '', address: '', postalCode: '', venueName: '' } }, { 'X-Forwarded-For': '10.0.9.1' });
+  assert.equal(x.s, 200); assert.equal(x.b.emailed, false); assert.equal(mails().length, mailsBefore); assert.ok(sent().at(-1).text.includes('No email given')); assert.ok(sent().at(-1).text.includes('No venue yet'));
+  ok('email and venue are optional: no email sent; Telegram says to send the quotation on WhatsApp and that there is no venue yet');
   x = await api({ ...base, bookingFor: 'company', wantQuote: true, contact: { ...base.contact, companyName: 'Acme Pte Ltd', billingEmail: 'finance@acme.sg' } }, { 'X-Forwarded-For': '10.0.0.8' });
   assert.equal(x.s, 200); assert.equal(x.b.bookingFor, 'company'); assert.equal(x.b.totalCents, 48500);
   assert.ok(sent().at(-1).text.includes('CORPORATE BOOKING: yes') && mails().at(-1).text.includes('nothing to pay at this stage') && mails().at(-1).attachments.length === 1 && mails().at(-1).subject.includes('Quotation'));

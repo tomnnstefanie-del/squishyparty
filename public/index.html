@@ -2387,6 +2387,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .act-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lemon);font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .act-tile.act-best > span:last-child{color:var(--cobalt);font-weight:700}
 .act-tile .act-badge{color:var(--lemon)}
+.req-star{color:#c2185b;font-weight:800;margin-left:3px}
 </style>
 </head>
 <body>
@@ -2997,11 +2998,11 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
           <form id="booking-form" novalidate>
             <div class="group-title"><span class="step-num">1</span><h3>Where it’s happening</h3><span class="prefill-note" id="prefill-note">Filled in from your plan. Edit anything.</span></div>
             <div class="grid2">
-              <label class="field">Party date<input name="reqDate" id="req-date" type="date" required></label>
+              <label class="field">Party date<span class="req-star" aria-hidden="true">*</span><input name="reqDate" id="req-date" type="date" required></label>
               <div class="field"><span id="req-time-label">Party time</span><div class="time-range" role="group" aria-labelledby="req-time-label"><label><span class="vh">Start time</span><input name="reqTime" id="req-time" type="time" aria-label="Start time" required></label><span class="time-to" aria-hidden="true">to</span><label><span class="vh">End time</span><input name="reqEnd" id="req-end" type="time" aria-label="End time" required></label></div></div>
-              <label class="field full">Venue address<input name="address" id="req-address" autocomplete="street-address" maxlength="300" required></label>
+              <label class="field full"><span>Venue address <span class="opt-tag">(optional: no venue yet? We can help)</span></span><input name="address" id="req-address" autocomplete="street-address" maxlength="300"></label>
               <label class="field full"><span>Exact location <span class="opt-tag">(optional)</span></span><input name="reqSpot" id="req-spot" maxlength="120" placeholder="e.g. Condo Clubhouse II, function room level 2"></label>
-              <label class="field">Singapore postal code<input name="postalCode" id="req-postal" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+              <label class="field"><span>Singapore postal code <span class="opt-tag">(optional)</span></span><input name="postalCode" id="req-postal" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
             </div>
             <div class="group-title"><span class="step-num">2</span><h3>How we can reach you</h3></div>
             <div class="grid2">
@@ -3033,8 +3034,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
                   </div>
                 </div>
               </div>
-              <label class="field full">Your name<input name="parentName" autocomplete="name" maxlength="100" required></label>
-              <div class="field"><label for="req-phone">WhatsApp number</label>
+              <label class="field full">Your name<span class="req-star" aria-hidden="true">*</span><input name="parentName" autocomplete="name" maxlength="100" required></label>
+              <div class="field"><label for="req-phone">WhatsApp number<span class="req-star" aria-hidden="true">*</span></label>
                 <p class="wa-note"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>We’ll reach out on <b>WhatsApp</b> to confirm your party, so please use a number that has WhatsApp.</span></p>
                 <div class="tel-row"><span class="tel-cc"><span class="tel-cc-face" id="tel-cc-face" aria-hidden="true">🇸🇬 +65</span><select name="phoneCountry" id="phone-country" aria-label="Country code" autocomplete="tel-country-code"></select></span><input name="phone" id="req-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="8123 4567" maxlength="20" required aria-describedby="phone-hint"></div>
                 <span class="hint" id="phone-hint">Singapore mobile numbers have 8 digits.</span></div>
