@@ -317,6 +317,13 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     assert.equal(friendSquishyFor({ ...A, code }, readReferralCode, samePerson, 'Sarah Lim'), true);
     assert.equal(storeGiftFor({ source: 'instagram', gift: 'A' }, readReferralCode, samePerson, 'Sarah Lim'), ''); // only from the store QR
   });
+  t('travel & set-up is $150 under 50 participants and $300 from 50', () => {
+    const pl = (n) => ({ participants: n, activity: 'clicker', experience: 'both', wax: false, clicker: 9, addons: [] });
+    const lg = (n) => priceRequest(pl(n)).squishy.at(-1).cents;
+    assert.equal(lg(49), 15000); assert.equal(lg(50), 30000); assert.equal(lg(60), 30000);
+    assert.equal(priceRequest(pl(50)).squishyCents, 50 * 2300 + 30000); // $1,450
+    assert.equal(priceRequest(pl(50), { LOGISTICS: 15000 }).squishy.at(-1).cents, 30000); // an older locked quote still gets the 50+ fee
+  });
   t('NOMI clickers: clicker only, squishy + clicker, and the launch-party gift follows the activity', () => {
     const cl = priceRequest({ participants: 15, activity: 'clicker', experience: 'both', wax: false, clicker: 5, addons: [] });
     assert.equal(cl.squishyCents, 15 * 1600 + 15000); // no squishy or capsule lines

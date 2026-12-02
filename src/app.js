@@ -8,7 +8,7 @@
      Squishy DIY: the original offer, integer cents.
      Partners: status 'demo' = placeholder partner + demo price; 'prospective' = price pending (priceCents:null, never counted);
      'approved' = agreed rates. Replace demo entries with agreed partner data before going live. */
-  var MIN_PAX = 10, CONTAINER = 200, WAX = 200, WAX_DUO = 350, WAX_DUO_UP = 400, LOGISTICS = 15000, TEAM_HOURS = 2, SETUP_MIN = 15, PLAY_MIN = 45;
+  var MIN_PAX = 10, CONTAINER = 200, WAX = 200, WAX_DUO = 350, WAX_DUO_UP = 400, LOGISTICS = 15000, LOGISTICS_BIG = 30000, BIG_PAX = 50, TEAM_HOURS = 2, SETUP_MIN = 15, PLAY_MIN = 45;
   // Bakery logos load from each brand's site; if a logo can't load, the brand name shows instead.
   var LOGOS = { 'Butter Studio':'https://thebutterstudio.com/wp-content/uploads/2024/11/Butterstudio-Logo.png' };
   var BAKERIES = ['Butter Studio'];
@@ -192,6 +192,7 @@
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function icon(name){ var ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'), u=document.createElementNS(ns,'use'); s.setAttribute('class','icon'); s.setAttribute('aria-hidden','true'); u.setAttribute('href','#'+name); s.appendChild(u); return s; }
   function billable(n){ return Math.max(n, MIN_PAX); }
+  function logistics(n){ return n >= BIG_PAX ? LOGISTICS_BIG : LOGISTICS; } // travel & set-up: $150, or $300 for 50 or more participants (owner, 3 Dec 2026)
   function waxCents(exp, n){ return exp === 'both' ? WAX_DUO * n : WAX * n * EXP[exp].per; } // Duo: one price per person for both squishies
   function clamp(n, lo, hi){ n = Math.round(Number(n)); return isNaN(n) ? lo : Math.min(hi, Math.max(lo, n)); }
   function squishyCents(exp, n){ return EXP[exp].pax * billable(n); }
@@ -215,7 +216,7 @@
     if (s.wax) items.push({label:s.experience === 'both' ? 'Wax Cracking duo deal, ' + n + ' × ' + short(WAX_DUO) + ' (2 squishies each)' : 'Wax Cracking, ' + (n * e.per) + ' squishies × ' + short(WAX), cents:waxCents(s.experience, n), sub:s.experience === 'both' ? 'Wax Cracking duo deal, ' + n + ' × ' + short(WAX_DUO) + ' (2 squishies each)' : 'Wax Cracking, ' + (n * e.per) + ' × ' + short(WAX), ic:'i-crack'});
     }
     if (s.clicker) items.push({label:'NOMI clicker keychains: ' + s.clicker + '-key base, ' + n + ' × ' + short(CLICKER[s.clicker]), sub:'NOMI clicker keychains, ' + s.clicker + '-key base, ' + n + ' × ' + short(CLICKER[s.clicker]), cents:CLICKER[s.clicker] * n, ic:'i-sparkles'});
-    items.push({label:'One-time travel & set-up (up to ' + TEAM_HOURS + ' hours)', sub:'One-time travel & set-up (up to ' + TEAM_HOURS + ' hours)', cents:LOGISTICS, ic:'i-users'});
+    items.push({label:'One-time travel & set-up (up to ' + TEAM_HOURS + ' hours)', sub:'One-time travel & set-up (up to ' + TEAM_HOURS + ' hours' + (s.participants >= BIG_PAX ? ', ' + BIG_PAX + '+ participants' : '') + ')', cents:logistics(s.participants), ic:'i-users'});
     return items;
   }
   // Our suggested add-ons: everything with a rec rank, on-quote items (cakes) first, then by rank.
@@ -1260,7 +1261,8 @@
     var fl = $('exp-feats'); fl.textContent = '';
     [dup ? 'Two squishies each' : 'One ' + exp0.name + ' squishy each', 'Take-home squishy capsule', 'DIY rhinestone stickers', '45 minutes of guided play', 'Birthday Girl sash & tiara to wear on the day'].concat(s.clicker ? ['A NOMI clicker keychain each (' + s.clicker + ' keys)'] : []).forEach(function(t){ var li = el('li'); li.appendChild(icon('i-check')); li.appendChild(document.createTextNode(t)); fl.appendChild(li); });
     var sq = hasSq(s), w2 = $('wstep-2'); w2.classList.toggle('is-clicker', !sq); w2.classList.toggle('has-clicker', !!s.clicker);
-    var expSum = (sq ? exp0.pax * n + CONTAINER * n : 0) + (s.clicker ? CLICKER[s.clicker] * n : 0) + LOGISTICS;
+    var expSum = (sq ? exp0.pax * n + CONTAINER * n : 0) + (s.clicker ? CLICKER[s.clicker] * n : 0) + logistics(s.participants);
+    put('pl-logistics', money(logistics(s.participants))); put('pl-logistics-sub', s.participants >= BIG_PAX ? 'Up to 2 hours on site. $300 for ' + BIG_PAX + ' or more participants (a bigger team).' : 'Up to 2 hours on site. Included once in every booking.');
     put('clicker-quantity', s.clicker ? n + ' keychains × ' + short(CLICKER[s.clicker]) + ' (' + s.clicker + ' keys)' : '');
     put('clicker-price', s.clicker ? money(CLICKER[s.clicker] * n).replace('.00','') : '');
     put('pl-n', n); put('pl-diy', money((exp0.pax + CONTAINER) * n));
@@ -1325,7 +1327,7 @@
     if (alongs.length) { al.appendChild(el('span', null, 'Running alongside:')); alongs.forEach(function(p){ al.appendChild(el('span','tag', p.along)); }); }
     $('prog-warn').hidden = used <= s.length;
     if (used > s.length) put('prog-warn', 'Your choices need about ' + used + ' minutes. Choose a longer party, or remove a timed item such as the magic show.');
-    if (s.length > 120 && used <= s.length) { $('prog-warn').hidden = false; put('prog-warn', 'The $150 logistics fee covers our team for up to 2 hours. For a longer party, our team leaves after pack-down and your other partners carry on.'); }
+    if (s.length > 120 && used <= s.length) { $('prog-warn').hidden = false; put('prog-warn', 'The ' + short(logistics(s.participants)) + ' travel & set-up fee covers our team for up to 2 hours. For a longer party, our team leaves after pack-down and your other partners carry on.'); }
 
     // to-do list + invitation
     renderTodo(s, T);
@@ -1833,7 +1835,7 @@
     rateRow(rx, 'NOMI clicker keychain', 'By base size, 3 to 9 keys', short(CLICKER[3]) + '–' + short(CLICKER[9]));
     rateRow(rx, 'Your logo on the capsule stickers', null, 'In your quote');
     rateRow(rx, 'Extra hosts for bigger groups', null, 'In your quote');
-    rateRow(rx, 'Travel & set-up', 'Once per event, up to 2 hours on site', short(LOGISTICS));
+    rateRow(rx, 'Travel & set-up', 'Once per event, up to 2 hours on site. ' + short(LOGISTICS_BIG) + ' for ' + BIG_PAX + ' or more participants', short(LOGISTICS));
     var n = 30; put('rate-example', 'Example: Duo for ' + n + ' people = ' + short((EXP.both.pax + CONTAINER) * n + LOGISTICS) + ' in total. Minimum ' + MIN_PAX + ' participants; up to 60 per session, ask us about bigger groups.');
   })();
   // "Plan your company event" opens the same planner with "A company" already chosen in the Request step,
