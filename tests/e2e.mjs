@@ -425,7 +425,7 @@ try {
   assert.equal(cross.status, 403); ok('cross-site posts are refused (403)');
   let codes = [];
   for (let i = 0; i < 6; i++) codes.push((await api({ ...base, plan: { ...base.plan, addons: ['nope'] } }, { 'X-Forwarded-For': '10.0.0.9' })).s);
-  assert.deepEqual(codes, [400, 400, 400, 400, 400, 429]); ok('more than 5 requests in 10 minutes from one address gets 429');
+  assert.deepEqual(codes, [400, 400, 400, 400, 400, 400]); ok('no waiting between requests: the same address can send as many as it likes');
   const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   assert.ok(!html.includes('test:token') && !/TELEGRAM_BOT_TOKEN|SMTP_PASS|api\.telegram\.org/.test(html));
   ok('no Telegram token or Telegram URL anywhere in the page');

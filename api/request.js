@@ -13,13 +13,13 @@ import { partyGiftUntil } from '../lib/gift.js';
 import { activityName } from '../lib/pricing.js';
 import { giftArm, giftDepositBy } from '../lib/gift.js';
 import { addonName } from '../lib/pricing.js';
-import { postOnly, readJson, assertSameOrigin, clientIp, limiter, fail, HttpError } from '../lib/http.js';
+import { postOnly, readJson, assertSameOrigin, fail, HttpError } from '../lib/http.js';
 import { mailConfigured, sendMail } from '../lib/mail.js';
 import { confirmationEmail } from '../lib/emails.js';
 import { recordRequest, statsConfigured, vendorsOf, matchCustomer } from '../lib/stats.js';
 import { statusLink, changeLink } from '../lib/status-link.js';
 
-const rateLimited = limiter(5, 10 * 60 * 1000); // best-effort, per server instance
+// No per-address limit on requests (owner, 3 Dec 2026): every request is sent, however many. The hidden bot field still drops bots.
 const EXP_NAMES = Object.fromEntries(Object.entries(CATALOGUE.EXP).map(([k, e]) => [k, e.name]));
 
 function makeRef(date) {
@@ -30,7 +30,6 @@ export default async function handler(req, res) {
   if (!postOnly(req, res)) return;
   try {
     assertSameOrigin(req);
-    if (rateLimited(clientIp(req))) throw new HttpError(429, 'Too many requests. Please wait a minute.');
 
     const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
     if (!token || !chatId) {
