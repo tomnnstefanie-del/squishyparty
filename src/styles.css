@@ -1746,3 +1746,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .act-tile.act-best > span:last-child{color:var(--cobalt);font-weight:700}
 .act-tile .act-badge{color:var(--lemon)}
 .req-star{color:#c2185b;font-weight:800;margin-left:3px}
+/* SEO FAQ page (faq.html) and the link to it under the home FAQ */
+.faq-all{margin:16px 0 0;font-weight:700}
+.faq-all a,.faq-more a{color:var(--cobalt)}
+.faq-list .acc-group{max-width:820px}
+.faq-more{margin:16px 0 0;text-align:center;font-weight:600}

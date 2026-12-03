@@ -35,6 +35,20 @@ console.log('search (SEO)');
   const fs = await import('node:fs'); const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   t('page is indexable, with title, description and canonical', () => { assert.ok(!/noindex/.test(html)); assert.match(html, /<title>[^<]*Singapore[^<]*<\/title>/); assert.match(html, /<meta name="description" content="[^"]{80,170}">/); assert.match(html, /<link rel="canonical" href="https:\/\/[^"]+\/">/); });
   t('structured data is valid JSON with the FAQ', () => { const j = JSON.parse(html.match(/application\/ld\+json">(.*?)<\/script>/)[1]); const faq = j['@graph'].find((x) => x['@type'] === 'FAQPage'); assert.ok(faq.mainEntity.length >= 5); });
+  t('SEO/AEO: the six search questions are in the FAQ, the FAQ page, its structured data and llms.txt', () => {
+    const read = (f) => fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
+    const faqPage = read('faq.html'), llms = read('llms.txt'), sitemap = read('sitemap.xml'), robots = read('robots.txt');
+    const qs = ['Where can I find DIY workshops in Singapore?', 'What are some creative corporate team building activities in Singapore?', 'How much does a customised clicker workshop cost?',
+      'Can I book a squishy-making workshop for a birthday party?', 'Does Confetti Club provide on-site corporate event workshops?', 'What activities can I organise for a company family day?'];
+    const ldOf = (h) => JSON.parse(h.match(/application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
+    const homeQs = ldOf(html).find((x) => x['@type'] === 'FAQPage').mainEntity.map((q) => q.name);
+    const pageQs = ldOf(faqPage).find((x) => x['@type'] === 'FAQPage').mainEntity.map((q) => q.name);
+    for (const q of qs) { assert.ok(html.includes(q) && faqPage.includes(q) && llms.includes(q), q); assert.ok(homeQs.includes(q) && pageQs.includes(q), 'structured data: ' + q); }
+    assert.ok(!/noindex/.test(faqPage)); assert.match(faqPage, /<link rel="canonical" href="[^"]*\/faq\.html">/); assert.match(faqPage, /<h1>/);
+    assert.match(sitemap, /\/faq\.html</); assert.match(robots, /User-agent: GPTBot\nAllow: \//); assert.match(robots, /User-agent: ClaudeBot\nAllow: \//); assert.match(robots, /Disallow: \/api\//);
+    const svc = ldOf(html).filter((x) => x['@type'] === 'Service');
+    assert.deepEqual(svc.map((x) => [x.offers.lowPrice, x.offers.highPrice]), [[16, 28], [10, 23]]);
+  });
   t('robots.txt allows search engines and points at the sitemap', () => { const r = fs.readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8'); assert.match(r, /Allow: \//); assert.match(r, /Sitemap: /); const hs = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers; assert.ok(!JSON.stringify(hs.find((h) => h.source === '/(.*)')).includes('noindex')); /* only private pages and APIs are noindex */ });
 }
 
