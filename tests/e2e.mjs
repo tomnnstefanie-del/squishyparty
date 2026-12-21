@@ -151,23 +151,25 @@ try {
   console.log('failure handling');
   fs.writeFileSync(outbox + '.fail', '1');
   const p2 = await browser.newPage(); await p2.goto(BASE);
-  const r = await p2.evaluate(async ([date, tok]) => { const res = await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.2' }, body: JSON.stringify({ v: 1, plan: { participants: 10, experience: 'jelly', wax: false, addons: [], date, start: '10:00', end: '12:00' }, contact: { parentName: 'Ann Lee', phone: '91234567', email: 'a@example.com', venueName: 'Home', address: '2 Example Ave', postalCode: '654321', notes: '' }, consent: true, website: '', emailToken: tok }) }); return { s: res.status, b: await res.json() }; }, [date, issueVerified('a@example.com')]);
+  const r = await p2.evaluate(async ([date, tok]) => { const res = await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.2' }, body: JSON.stringify({ v: 1, plan: { participants: 20, experience: 'jelly', wax: false, addons: [], date, start: '10:00', end: '12:00' }, contact: { parentName: 'Ann Lee', phone: '91234567', email: 'a@example.com', venueName: 'Home', address: '2 Example Ave', postalCode: '654321', notes: '' }, consent: true, website: '', emailToken: tok }) }); return { s: res.status, b: await res.json() }; }, [date, issueVerified('a@example.com')]);
   assert.equal(r.s, 502); assert.equal(r.b.ok, false);
   fs.rmSync(outbox + '.fail');
   ok('if Telegram is down, the customer is told it was NOT sent (no fake confirmation)');
 
   const api = (body, headers = {}) => p2.evaluate(async ([body, headers]) => { const res = await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { s: res.status, b: await res.json().catch(() => ({})) }; }, [body, headers]);
-  const base = { v: 1, plan: { participants: 10, experience: 'both', wax: true, addons: [], date, start: '10:00', end: '12:00' }, contact: { parentName: 'Ann Lee', phone: '91234567', email: 'a@example.com', venueName: 'Home', address: '2 Example Ave', postalCode: '654321', notes: '' }, consent: true, website: '', client: { totalCents: 1 }, emailToken: issueVerified('a@example.com') };
+  const base = { v: 1, plan: { participants: 12, experience: 'both', wax: true, addons: [], date, start: '10:00', end: '12:00' }, contact: { parentName: 'Ann Lee', phone: '91234567', email: 'a@example.com', venueName: 'Home', address: '2 Example Ave', postalCode: '654321', notes: '' }, consent: true, website: '', client: { totalCents: 1 }, emailToken: issueVerified('a@example.com') };
 
   console.log('security');
+  const low = await api({ ...base, plan: { ...base.plan, participants: 11, wax: false, addons: ['js-photo-1'] } }, { 'X-Forwarded-For': '10.0.0.4' });
+  assert.ok(low.s === 400 && /minimum spend is \$500/.test(JSON.stringify(low))); ok('under the $500 minimum spend is refused by the server, even with add-ons');
   let x = await api({ ...base, plan: { ...base.plan, addons: ['free-unicorn'] } }, { 'X-Forwarded-For': '10.0.0.3' });
   assert.equal(x.s, 400); ok('tampered add-on id is rejected (400)');
   const before = sent().length;
   x = await api(base, { 'X-Forwarded-For': '10.0.0.4' });
-  assert.equal(x.s, 200); assert.equal(x.b.totalCents, 48500);
+  assert.equal(x.s, 200); assert.equal(x.b.totalCents, 55200);
   const last = sent().at(-1).text;
   assert.ok(last.includes('Page showed $0.01'));
-  ok('a fake $0.01 total from the browser is ignored; server prices it at $485 and flags the mismatch');
+  ok('a fake $0.01 total from the browser is ignored; server prices it at $552 and flags the mismatch');
   x = await api({ ...base, wantQuote: true }, { 'X-Forwarded-For': '10.0.0.5' });
   assert.equal(x.s, 200); assert.equal(x.b.quoted, true);
   const qm = mails().at(-1); assert.ok(qm.subject.startsWith('Your Confetti Club Quotation | Q-SP-')); assert.deepEqual(qm.attachments, [`Confetti-Club-Quotation-Q-${x.b.ref}.pdf`]);
@@ -180,17 +182,17 @@ try {
   assert.equal(x.s, 200); assert.equal(x.b.emailed, false); assert.equal(mails().length, mailsBefore); assert.ok(sent().at(-1).text.includes('No email given')); assert.ok(sent().at(-1).text.includes('No venue yet'));
   ok('email and venue are optional: no email sent; Telegram says to send the quotation on WhatsApp and that there is no venue yet');
   x = await api({ ...base, bookingFor: 'company', wantQuote: true, contact: { ...base.contact, companyName: 'Acme Pte Ltd', billingEmail: 'finance@acme.sg' } }, { 'X-Forwarded-For': '10.0.0.8' });
-  assert.equal(x.s, 200); assert.equal(x.b.bookingFor, 'company'); assert.equal(x.b.totalCents, 48500);
+  assert.equal(x.s, 200); assert.equal(x.b.bookingFor, 'company'); assert.equal(x.b.totalCents, 55200);
   assert.ok(sent().at(-1).text.includes('CORPORATE BOOKING: yes') && mails().at(-1).text.includes('nothing to pay at this stage') && mails().at(-1).attachments.length === 1 && mails().at(-1).subject.includes('Quotation'));
   ok('company booking: same price, invoice requested on Telegram and in the email');
   x = await api({ ...base, bookingFor: 'company', wantQuote: true, corporate: { procurement: true }, contact: { ...base.contact, companyName: 'Acme Pte Ltd', billingContact: 'Finance Team', poRef: 'PO-77', billingNotes: 'Two invoices please' } }, { 'X-Forwarded-For': '10.0.4.1' });
-  assert.equal(x.s, 200); assert.equal(x.b.totalCents, 48500);
+  assert.equal(x.s, 200); assert.equal(x.b.totalCents, 55200);
   const ct = sent().at(-1).text;
   assert.ok(ct.includes('CORPORATE BOOKING: yes') && ct.includes('corporate-friendly package') && ct.includes('PO reference: <b>PO-77</b>') && ct.includes('Finance Team') && ct.includes('Two invoices please') && ct.includes('VENDOR REGISTRATION / PROCUREMENT SUPPORT REQUESTED'));
   assert.ok(mails().at(-1).text.includes('assist with the necessary procurement documentation'));
   ok('corporate options: Telegram flags procurement, PO reference, billing contact and quotation style; the email says our team will help with documents');
   x = await api({ ...base, website: 'http://spam' }, { 'X-Forwarded-For': '10.0.0.5' });
-  assert.equal(x.s, 200); assert.equal(sent().length, before + 6); // the $485 request, the quotation request, the one without an email code, the one with no email and two company bookings, nothing from the bot
+  assert.equal(x.s, 200); assert.equal(sent().length, before + 6); // the $552 request, the quotation request, the one without an email code, the one with no email and two company bookings, nothing from the bot
   ok('honeypot (bot) submissions are dropped silently');
   const g = await p2.evaluate(async () => (await fetch('/api/request')).status);
   assert.equal(g, 405); ok('GET is refused (405)');
@@ -317,7 +319,7 @@ try {
   // Changes after booking: the customer asks, the team drafts and reviews a revision, it only replaces the booking once accepted
   console.log('booking changes');
   const { changeLink } = await import('../lib/status-link.js');
-  x = await api({ ...base, plan: { ...base.plan, participants: 10, wax: false, addons: ['bl-arch'] } }, { 'X-Forwarded-For': '10.0.5.1' });
+  x = await api({ ...base, plan: { ...base.plan, participants: 12, wax: false, addons: ['bl-arch'] } }, { 'X-Forwarded-For': '10.0.5.1' });
   assert.equal(x.s, 200); const cref = x.b.ref;
   assert.ok(mails().at(-1).text.includes('/change.html?ref=' + cref)); ok('the confirmation email has the customer’s own “Request a change” link');
   const cbook = async () => (await adm('test-dashboard-pass')).b.bookings.find((q) => q.ref === cref);
@@ -334,7 +336,7 @@ try {
   const newPlan = { participants: 15, experience: 'both', wax: false, addons: ['js-photo-1'], date: base.plan.date, start: '10:00', end: '12:00' };
   assert.equal((await admPost({ action: 'revise', ref: cref, by: '', plan: newPlan })).s, 400);
   let rvr = await admPost({ action: 'revise', ref: cref, plan: newPlan, note: 'WhatsApp 3 Nov' }); assert.equal(rvr.s, 200);
-  const rev = rvr.b.revision; assert.ok(rev.n === 2 && rev.status === 'draft' && rev.diff.includes('Participants: 10 → 15') && rev.diff.some((d) => d.startsWith('Removed: ') && d.includes('balloon arch (Bloom)')) && rev.diff.some((d) => d.startsWith('Added:')));
+  const rev = rvr.b.revision; assert.ok(rev.n === 2 && rev.status === 'draft' && rev.diff.includes('Participants: 12 → 15') && rev.diff.some((d) => d.startsWith('Removed: ') && d.includes('balloon arch (Bloom)')) && rev.diff.some((d) => d.startsWith('Added:')));
   assert.deepEqual(rev.vendors.map((v) => v.name + ':' + v.action).sort(), ['Bloom:cancel', 'J Square Photography:confirm']);
   c1 = await cbook(); assert.ok(c1.totalCents === orig && c1.todos.includes('Review and send revised quotation R2'));
   assert.equal((await admPost({ action: 'revise', ref: cref, plan: { ...newPlan, participants: 16 } })).s, 409);
@@ -355,6 +357,27 @@ try {
   assert.deepEqual(c1.vendors.map((v) => v.name + ':' + !!v.ok), ['J Square Photography:true']);
   assert.ok(c1.history.some((h) => h.what.startsWith('Applied R2') && h.by === 'Tester') && c1.history.some((h) => h.what.startsWith('Customer accepted R2')));
   ok('only after the customer accepts and every vendor step is done does R2 replace the booking: original, revised, received and balance all kept');
+
+  // A longer party for an agreed extra charge, and a deposit tapped twice (a real case, Dec 2026)
+  // (its own address, so these calls don't use up the dashboard's 60 requests per 10 minutes)
+  const admin2 = (init) => p2.evaluate(async (init) => { const r = await fetch('/api/admin', { ...init, headers: { Authorization: 'Bearer test-dashboard-pass', 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.5.9' } }); return { s: r.status, b: await r.json() }; }, init);
+  const adm2 = () => admin2({}), admPost2 = (body) => admin2({ method: 'POST', body: JSON.stringify({ by: 'Tester', ...body }) });
+  x = await api({ ...base, plan: { ...base.plan, participants: 50, activity: 'clicker', clicker: 9, wax: false, addons: [], extra: { label: 'Sneaky', cents: 1 } } }, { 'X-Forwarded-For': '10.0.5.2' });
+  assert.equal(x.s, 200); const xref = x.b.ref, xbook = async () => (await adm2()).b.bookings.find((q) => q.ref === xref);
+  assert.equal((await xbook()).totalCents, 145000); // an extra charge in a public request is ignored
+  assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'deposit', cents: 29000 })).s, 200);
+  assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'deposit', cents: 29000 })).s, 409);
+  ok('the same deposit can’t be recorded twice by a double tap');
+  const longer = { participants: 50, experience: 'both', wax: false, addons: [], date: base.plan.date, start: '17:30', end: '20:00' };
+  assert.equal((await admPost2({ action: 'revise', ref: xref, plan: { ...longer, extra: { label: '', cents: 5000 } } })).s, 400);
+  const xr = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, extra: { label: 'Extra 30 minutes', cents: 5000 } } });
+  assert.ok(xr.s === 200 && xr.b.revision.totalCents === 150000 && xr.b.revision.vendors.length === 0 && xr.b.revision.diff.includes('Added: Extra 30 minutes (Tom & Stefanie)'));
+  for (const step of ['send', 'accept', 'apply']) assert.equal((await admPost2({ action: 'revision', ref: xref, n: 2, step })).s, 200, step);
+  assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'payment', cents: 5000 })).s, 200);
+  const xb = await xbook(); assert.ok(xb.totalCents === 150000 && xb.paidCents === 34000 && xb.balanceCents === 116000 && xb.start === '17:30' && xb.end === '20:00' && xb.plan.extra.cents === 5000);
+  ok('an agreed extra charge is added by a revision: $1,450 + $50, less $290 and $50 paid, leaves $1,160');
+  assert.equal((await admPost2({ action: 'revise', ref: xref, plan: { ...longer, participants: 12 } })).s, 400);
+  ok('a revision can’t take a booking under the $500 minimum spend');
 
   // Thank-you reward for the family who referred a friend
   console.log('referral rewards');
@@ -495,13 +518,13 @@ try {
   ok('“Clear test counts” (type RESET, name recorded) clears scans, link opens, visits and store-gift counts; bookings and requests stay');
 
   console.log('not configured');
-  const env2 = { ...env, PORT: '3101' }; delete env2.TELEGRAM_BOT_TOKEN;
+  const env2 = { ...env, PORT: String(PORT + 71) }; delete env2.TELEGRAM_BOT_TOKEN;
   await start('dev/server.mjs', env2);
-  const nc = await fetch('http://localhost:3101/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) });
-  assert.equal(nc.status, 503); ok('without the bot token set, requests are refused (503), never "sent"');  const env3 = { ...env, PORT: '3102' }; delete env3.MAIL_TRANSPORT;
+  const nc = await fetch(`http://localhost:${PORT + 71}/api/request`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) });
+  assert.equal(nc.status, 503); ok('without the bot token set, requests are refused (503), never "sent"');  const env3 = { ...env, PORT: String(PORT + 72) }; delete env3.MAIL_TRANSPORT;
   await start('dev/server.mjs', env3);
-  const nm = await fetch('http://localhost:3102/api/otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email: 'a@example.com' }) });
-  const nr = await fetch('http://localhost:3102/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) });
+  const nm = await fetch(`http://localhost:${PORT + 72}/api/otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email: 'a@example.com' }) });
+  const nr = await fetch(`http://localhost:${PORT + 72}/api/request`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) });
   assert.equal(nm.status, 503); assert.equal(nr.status, 503); ok('without email set up, codes and requests are refused (503)');
 
   console.log(`\n${passed} end-to-end checks passed`);

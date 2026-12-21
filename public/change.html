@@ -2394,6 +2394,11 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .faq-all a,.faq-more a{color:var(--cobalt)}
 .faq-list .acc-group{max-width:820px}
 .faq-more{margin:16px 0 0;text-align:center;font-weight:600}
+/* v-min: five clicker sizes, and the $500 minimum-spend note in step 2 */
+@media (min-width:640px){.nomi-sizes{grid-template-columns:repeat(5,1fr)}}
+.min-warn>div{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.min-warn[hidden]{display:none}
+.mg-extra{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:6px 0 8px}
 </style>
 </head>
 <body>

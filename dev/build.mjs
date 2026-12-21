@@ -25,7 +25,7 @@ const markup = src('markup.html');
 // <head> (meta, fonts, base styles) comes from base.html
 let head = base.slice(0, base.indexOf('</style>') + '</style>'.length);
 const TITLE = 'DIY Workshops in Singapore: Squishy &amp; Clicker Parties, Team Building | Confetti Club';
-const DESC = 'Hosted DIY squishy-making and NOMI clicker workshops in Singapore for birthday parties, corporate team building and family days. We come to you, from $10 per person.';
+const DESC = 'Hosted DIY squishy-making and NOMI clicker workshops in Singapore for birthday parties, corporate team building and family days. We come to you, from $13 per person.';
 head = replaceAll(head, '<title>Squishy Party · Tom &amp; Stefanie</title>', '<title>' + TITLE + '</title>');
 head = head.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + DESC + '">');
 if (!head.includes(DESC)) throw new Error('The meta description was not replaced');
@@ -58,10 +58,10 @@ const ld = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'WebSite', '@id': SITE + '/#site', url: SITE + '/', name: 'Confetti Club', publisher: { '@id': org['@id'] }, inLanguage: 'en-SG' },
   // Prices come from the catalogue in src/app.js (EXP, CLICKER), so they can't drift from the page.
   { '@type': 'Service', '@id': SITE + '/#squishy', name: 'Squishy-making workshop', serviceType: 'DIY workshop for birthday parties and team building', provider: { '@id': org['@id'] },
-    areaServed: { '@type': 'Country', name: 'Singapore' }, description: 'Hosted 45-minute squishy-making workshop at your home, office or venue in Singapore. Jelly, Crunchy or Duo, per person, with a take-home capsule. Minimum 10 people.', image: SITE + '/img/og.jpg',
+    areaServed: { '@type': 'Country', name: 'Singapore' }, description: 'Hosted 45-minute squishy-making workshop at your home, office or venue in Singapore. Jelly, Crunchy or Duo, per person, with a take-home capsule. Minimum spend $500 per booking, including travel and set-up.', image: SITE + '/img/og.jpg',
     offers: { '@type': 'AggregateOffer', priceCurrency: 'SGD', lowPrice: SQ_LOW, highPrice: SQ_HIGH, offerCount: 3 } },
   { '@type': 'Service', '@id': SITE + '/#clicker', name: 'Customised NOMI clicker keychain workshop', serviceType: 'DIY workshop for birthday parties and team building', provider: { '@id': org['@id'] },
-    areaServed: { '@type': 'Country', name: 'Singapore' }, description: 'Everyone builds and personalises their own NOMI clicker keychain with initials and icons. Hosted at your home, office or venue in Singapore. Minimum 10 people.', image: SITE + '/img/og.jpg',
+    areaServed: { '@type': 'Country', name: 'Singapore' }, description: 'Everyone builds and personalises their own NOMI clicker keychain with initials and icons. Hosted at your home, office or venue in Singapore. Minimum spend $500 per booking, including travel and set-up.', image: SITE + '/img/og.jpg',
     offers: { '@type': 'AggregateOffer', priceCurrency: 'SGD', lowPrice: CL_LOW, highPrice: CL_HIGH, offerCount: CL_COUNT } },
   { '@type': 'FAQPage', mainEntity: faq }
 ] };

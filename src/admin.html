@@ -550,9 +550,16 @@ __FOOTER__
       Object.keys(groups).forEach(function(v){ var og = document.createElement('optgroup'); og.label = v; groups[v].forEach(function(a){ var o = el('option', null, a.name + (a.price != null ? ' · ' + money(a.price) : ' · priced in quote')); o.value = a.id; og.appendChild(o); }); sel.appendChild(og); });
       sel.addEventListener('change', function(){ if (sel.value) { adds.push(sel.value); drawAdds(); } }); al.appendChild(sel); }
     drawAdds();
+    // A one-off charge agreed with the customer, e.g. a longer party
+    d.appendChild(el('span', 'mg-lab', 'Extra charge (optional)'));
+    var xr = el('div', 'mg-extra'), xl = el('input'), xa = el('input'); xl.placeholder = 'What for, e.g. Extra 30 minutes'; xl.maxLength = 60; xl.setAttribute('aria-label', 'What the extra charge is for');
+    xa.placeholder = 'Amount, e.g. 50.00'; xa.inputMode = 'decimal'; xa.setAttribute('aria-label', 'Extra charge amount');
+    if (p.extra) { xl.value = p.extra.label; xa.value = (p.extra.cents / 100).toFixed(2); }
+    xr.appendChild(xl); xr.appendChild(xa); d.appendChild(xr);
     var note = el('input'); note.placeholder = 'Note (optional), e.g. customer WhatsApp 3 Nov'; note.className = 'mg-note'; d.appendChild(note);
     d.appendChild(btn('Create draft revision', 'go', function(){
-      post({ action:'revise', ref:b.ref, note:note.value, plan:{ participants:+pax.value, date:date.value, start:st.value, end:en.value, experience:ex.value, wax:false, addons:adds } });
+      var xc = xa.value.trim() ? cents(xa.value) : 0; if ((xl.value.trim() || xa.value.trim()) && !(xc > 0 && xl.value.trim())) { alert('For an extra charge, fill in both what it’s for and the amount.'); return; }
+      post({ action:'revise', ref:b.ref, note:note.value, plan:{ participants:+pax.value, date:date.value, start:st.value, end:en.value, experience:ex.value, wax:false, addons:adds, extra:xc ? { label:xl.value.trim(), cents:xc } : null } });
     }));
     d.appendChild(el('p', 'mg-fine', 'Priced on the server. Items already quoted keep their original price; new items use today’s price. Nothing is sent until you review it.'));
     return f;

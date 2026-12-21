@@ -1,6 +1,6 @@
 // Unit tests for server pricing, validation and the Telegram message.
 import assert from 'node:assert/strict';
-import { priceRequest, ratesOf } from '../lib/pricing.js';
+import { priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
 import { validateRequest, RequestError } from '../lib/validate.js';
 import { buildMessage, whatsappLink, customerGreeting, afterPartyMessage } from '../lib/telegram.js';
 process.env.TELEGRAM_BOT_TOKEN = 'unit:token';
@@ -47,7 +47,7 @@ console.log('search (SEO)');
     assert.ok(!/noindex/.test(faqPage)); assert.match(faqPage, /<link rel="canonical" href="[^"]*\/faq\.html">/); assert.match(faqPage, /<h1>/);
     assert.match(sitemap, /\/faq\.html</); assert.match(robots, /User-agent: GPTBot\nAllow: \//); assert.match(robots, /User-agent: ClaudeBot\nAllow: \//); assert.match(robots, /Disallow: \/api\//);
     const svc = ldOf(html).filter((x) => x['@type'] === 'Service');
-    assert.deepEqual(svc.map((x) => [x.offers.lowPrice, x.offers.highPrice]), [[16, 28], [10, 23]]);
+    assert.deepEqual(svc.map((x) => [x.offers.lowPrice, x.offers.highPrice]), [[16, 28], [13, 23]]);
   });
   t('robots.txt allows search engines and points at the sitemap', () => { const r = fs.readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8'); assert.match(r, /Allow: \//); assert.match(r, /Sitemap: /); const hs = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers; assert.ok(!JSON.stringify(hs.find((h) => h.source === '/(.*)')).includes('noindex')); /* only private pages and APIs are noindex */ });
 }
@@ -66,7 +66,7 @@ t('verified token only works for the same email and expires', () => {
 });
 
 console.log('validation');
-const good = () => ({ v: 1, plan: { ...plan(), date: '2099-01-01', start: '14:00', end: '16:00' }, contact: { parentName: 'Sarah Tan', phone: '8123 4567', email: 'sarah@example.com', venueName: 'Condo function room', address: '1 Example Road', postalCode: '123456', notes: '' }, consent: true, website: '' });
+const good = () => ({ v: 1, plan: { ...plan({ participants: 20 }), date: '2099-01-01', start: '14:00', end: '16:00' }, contact: { parentName: 'Sarah Tan', phone: '8123 4567', email: 'sarah@example.com', venueName: 'Condo function room', address: '1 Example Road', postalCode: '123456', notes: '' }, consent: true, website: '' });
 const dateOK = () => { const g = good(); const d = new Date(); d.setMonth(d.getMonth() + 2); g.plan.date = d.toISOString().slice(0, 10); return g; };
 const bad = (mut, field) => { const g = dateOK(); mut(g); assert.throws(() => validateRequest(g), (e) => e instanceof RequestError && (!field || e.field === field)); };
 t('accepts a good request and normalises the phone', () => assert.equal(validateRequest(dateOK()).contact.phone, '6581234567'));
@@ -89,12 +89,12 @@ const v = validateRequest({ ...dateOK(), plan: { ...dateOK().plan, wax: true, ad
 const price = priceRequest(v.plan);
 const msg = buildMessage({ ref: 'SP-TEST-0001', plan: v.plan, contact: v.contact, price, clientTotalCents: 1 });
 t('includes contact, date, venue, address, postal', () => { for (const s of ['Sarah Tan', '+65 8123 4567', 'sarah@example.com', 'Condo function room', '1 Example Road, Singapore 123456', '2:00 pm–4:00 pm']) assert.ok(msg.includes(s), s); });
-t('lists participants, squishy lines and every add-on, with no deposit or budget', () => { assert.ok(!/deposit|budget|PayNow/i.test(msg)); for (const s of ['10 participants', 'Duo: Jelly + Crunchy', 'Wax Cracking duo deal', 'travel', 'Custom cake', 'Butter Studio', 'on quote', 'Party favour bags ×10', 'Face painting']) assert.ok(msg.includes(s), s); });
+t('lists participants, squishy lines and every add-on, with no deposit or budget', () => { assert.ok(!/deposit|budget|PayNow/i.test(msg)); for (const s of ['20 participants', 'Duo: Jelly + Crunchy', 'Wax Cracking duo deal', 'travel', 'Custom cake', 'Butter Studio', 'on quote', 'Party favour bags ×20', 'Face painting']) assert.ok(msg.includes(s), s); });
 t('escapes HTML in customer text', () => assert.ok(msg.includes('Lift &lt;b&gt;B&lt;/b&gt;, level 2')));
 t('flags when the page total differs from the server total', () => assert.ok(msg.includes('server price above is the one to quote')));
 t('confirmation email: we’ll WhatsApp them to confirm availability, nothing to pay', () => {
   const e = confirmationEmail({ ref: 'SP-TEST-0001', plan: v.plan, contact: v.contact, price });
-  for (const s of ['SP-TEST-0001', 'reach out on WhatsApp at +65 8123 4567', 'Participants: 10', 'nothing to pay at this stage', 'one quotation', '15 minutes before']) assert.ok(e.text.includes(s), s);
+  for (const s of ['SP-TEST-0001', 'reach out on WhatsApp at +65 8123 4567', 'Participants: 20', 'nothing to pay at this stage', 'one quotation', '15 minutes before']) assert.ok(e.text.includes(s), s);
   assert.ok(!/verified by our team|The Confetti Club/.test(e.text + e.html));
   assert.ok(!/deposit|PayNow/i.test(e.text + e.html)); assert.equal(e.attachments.length, 0);
   assert.ok(!e.html.includes('<b>B</b>'));
@@ -342,15 +342,38 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     const cl = priceRequest({ participants: 15, activity: 'clicker', experience: 'both', wax: false, clicker: 5, addons: [] });
     assert.equal(cl.squishyCents, 15 * 1600 + 15000); // no squishy or capsule lines
     assert.ok(cl.squishy.every((l) => !/Squishy DIY|capsule/.test(l.label)));
-    const both = priceRequest({ participants: 15, activity: 'both', experience: 'both', wax: false, clicker: 3, addons: [] });
-    assert.equal(both.squishyCents, 15 * 2800 + 15 * 200 + 15 * 1000 + 15000); // Duo $28 + capsule + 3-key clicker + set-up = $720
-    const g = (activity, partyItem, clicker = 3) => { const b = dateOK(); b.plan = { ...b.plan, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
+    const both = priceRequest({ participants: 15, activity: 'both', experience: 'both', wax: false, clicker: 4, addons: [] });
+    assert.equal(both.squishyCents, 15 * 2800 + 15 * 200 + 15 * 1300 + 15000); // Duo $28 + capsule + 4-key clicker + set-up = $795
+    const g = (activity, partyItem, clicker = 4) => { const b = dateOK(); b.plan = { ...b.plan, participants: 30, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
     assert.equal(g('squishy', 'clicker').referral.partyItem, 'jelly'); // squishy only: always a Jelly squishy
     assert.equal(g('clicker', 'jelly').referral.partyItem, 'clicker'); // clicker only: always a clicker
     assert.equal(g('both', 'clicker').referral.partyItem, 'clicker'); // both: their choice
     assert.equal(g('both', 'jelly').referral.partyItem, 'jelly');
     assert.equal(g('squishy', '').plan.clicker, 0);
     assert.throws(() => g('clicker', 'clicker', 7), RequestError); // not a base size we sell
+    assert.throws(() => g('clicker', 'clicker', 3), RequestError); // 3-key is gone (owner, 21 Dec 2026)
+    const old = dateOK(); old.plan = { ...old.plan, participants: 12, activity: 'clicker', clicker: 3 };
+    assert.equal(validateRequest(old, { revisionOf: { plan: { clicker: 3 } } }).plan.clicker, 3); // but an older booking can still be revised
+  });
+  t('minimum spend is $500 with travel & set-up; add-ons don’t count', () => {
+    const mk = (activity, experience, clicker, participants) => ({ participants, activity, experience, wax: false, clicker, addons: [] });
+    const need = { 'squishy both 0': 12, 'squishy crunchy 0': 18, 'squishy jelly 0': 20, 'clicker both 4': 27, 'clicker both 5': 22, 'clicker both 6': 20, 'clicker both 8': 18, 'clicker both 9': 16 };
+    for (const [k, n] of Object.entries(need)) {
+      const [a, e, c] = k.split(' ');
+      assert.equal(minPeople(mk(a, e, +c, 10)), n, k);
+      assert.ok(minSpendError(mk(a, e, +c, n - 1)), k); assert.equal(minSpendError(mk(a, e, +c, n)), null, k);
+    }
+    const both = (e) => [4, 5, 6, 8, 9].map((c) => minPeople(mk('both', e, c, 10)));
+    assert.deepEqual(both('both'), [10, 10, 10, 10, 10]); assert.deepEqual(both('jelly'), [12, 11, 10, 10, 10]); assert.deepEqual(both('crunchy'), [11, 10, 10, 10, 10]);
+    // The FAQ says the same numbers
+    const page = fs.readFileSync(new URL('../src/markup.html', import.meta.url), 'utf8');
+    for (const s of ['Duo 12, Crunchy 18, Jelly 20.', '4 keys 27, 5 keys 22, 6 keys 20, 8 keys 18, 9 keys 16.', '10 with the Duo, and 10 to 12 with Jelly or Crunchy.']) assert.ok(page.includes(s), s);
+    bad((g) => { g.plan.participants = 11; }, 'participants'); // Duo for 11 = $480
+    bad((g) => { g.plan.participants = 11; g.plan.addons = ['bl-arch', 'js-photo-3']; }, 'participants');
+    const ok12 = dateOK(); ok12.plan.participants = 12; assert.equal(priceRequest(validateRequest(ok12).plan).totalCents, 51000);
+  });
+  t('launch-party gift in the Telegram message', () => {
+    const g = (activity, partyItem, clicker) => { const b = dateOK(); b.plan = { ...b.plan, participants: 30, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
     const v = g('clicker', 'clicker', 4), m = buildMessage({ ref: 'SP-9', plan: v.plan, contact: v.contact, price: priceRequest(v.plan), clientTotalCents: null, referral: v.referral, shareCode: 'X-AB23', site: 'https://example.sg' });
     assert.match(m, /1 free 3-key NOMI clicker/); assert.match(m, /NOMI clicker keychains: 4-key base/);
   });

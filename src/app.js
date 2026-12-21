@@ -8,7 +8,7 @@
      Squishy DIY: the original offer, integer cents.
      Partners: status 'demo' = placeholder partner + demo price; 'prospective' = price pending (priceCents:null, never counted);
      'approved' = agreed rates. Replace demo entries with agreed partner data before going live. */
-  var MIN_PAX = 10, CONTAINER = 200, WAX = 200, WAX_DUO = 350, WAX_DUO_UP = 400, LOGISTICS = 15000, LOGISTICS_BIG = 30000, BIG_PAX = 50, TEAM_HOURS = 2, SETUP_MIN = 15, PLAY_MIN = 45;
+  var MIN_PAX = 10, CONTAINER = 200, WAX = 200, WAX_DUO = 350, WAX_DUO_UP = 400, LOGISTICS = 15000, LOGISTICS_BIG = 30000, BIG_PAX = 50, MIN_SPEND = 50000, TEAM_HOURS = 2, SETUP_MIN = 15, PLAY_MIN = 45;
   // Bakery logos load from each brand's site; if a logo can't load, the brand name shows instead.
   var LOGOS = { 'Butter Studio':'https://thebutterstudio.com/wp-content/uploads/2024/11/Butterstudio-Logo.png' };
   var BAKERIES = ['Butter Studio'];
@@ -27,7 +27,7 @@
     'PartyPainters.sg': {title:'PartyPainters.sg', area:'Face painting & party entertainers · Singapore', tags:['Face painting','Glitter tattoos','Balloon sculpting','Magic','Caricatures','Photography'], pill:'Activities partner', from:'From $120', icon:'i-smile', thumb:'img/partypainters/logo.png',
       note:'Any face-painting design: bring a reference photo. We book PartyPainters.sg for your date and confirm timings with them.'}
   };
-  var CLICKER = {3:1000, 4:1300, 5:1600, 6:1800, 8:2000, 9:2300}; // NOMI clicker keychain per person, by keys on the base (event prices)
+  var CLICKER = {4:1300, 5:1600, 6:1800, 8:2000, 9:2300}; // NOMI clicker keychain per person, by keys on the base (event prices)
   // The DIY activity (step 2): 'squishy' (Jelly/Crunchy/Duo), 'clicker' (NOMI clicker keychains) or 'both'.
   function hasSq(s){ return s.activity !== 'clicker'; }
   function actShort(s){ return s.activity === 'clicker' ? 'NOMI clickers' : s.activity === 'both' ? EXP[s.experience].short + ' + clickers' : EXP[s.experience].short; }
@@ -206,7 +206,7 @@
   function mins(t){ if (!t) return null; var a = t.split(':'); return (+a[0]) * 60 + (+a[1]); }
 
   /* ================= STATE ================= */
-  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:3, selected:[], customised:false, childName:'', childAge:'' };
+  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:4, selected:[], customised:false, childName:'', childAge:'' };
 
   function foundation(s){
     var n = billable(s.participants), e = EXP[s.experience], items = [];
@@ -252,6 +252,13 @@
     s.selected.forEach(function(id){ var p = BYID[id], c = costFor(p, s); partners.push({p:p, cents:c, qty:qtyFor(p, s)}); if (c == null) pending.push(p); else sum += c; });
     return {found:f, partners:partners, pending:pending, total:sum};
   }
+
+  /* Minimum spend: the DIY activity plus travel & set-up must reach $500 (owner, 21 Dec 2026). Add-ons don't count and
+     it's before any offer. The server checks the same rule (lib/validate.js). */
+  function diyCents(s){ return foundation(s).reduce(function(a, i){ return a + i.cents; }, 0); }
+  function belowMin(s){ return diyCents(s) < MIN_SPEND; }
+  function minPeople(s){ for (var n = MIN_PAX; n < 60; n++) if (!belowMin(Object.assign({}, s, {participants:n}))) return n; return 60; }
+  function minFor(s){ return (hasSq(s) ? EXP[s.experience].short : '') + (s.clicker ? (hasSq(s) ? ' + ' : '') + s.clicker + '-key clickers' : ''); }
 
   /* ================= PARTNER CARDS (built once) ================= */
   var cardEls = {};
@@ -1273,7 +1280,13 @@
     var gb = BYID['t-goodie'], gOn = s.selected.indexOf('t-goodie') >= 0;
     put('goodie-qty', s.participants + ' glossy squishies, one per child'); put('goodie-up', 'U.P. ' + short(gb.was * s.participants));
     put('goodie-price', '+' + short(gb.price * s.participants)); $('goodie').checked = gOn;
-    put('tier-note', s.participants < MIN_PAX ? 'Minimum 10 participants: for ' + s.participants + ' we charge for 10, and spare materials are yours to keep.' : 'Minimum 10 participants.');
+    var low = belowMin(s), need = minPeople(s);
+    put('tier-note', 'Minimum spend ' + short(MIN_SPEND) + ', including travel & set-up. For ' + minFor(s) + ', that’s ' + need + ' or more participants.');
+    $('tier-note').hidden = low; $('min-warn').hidden = !low;
+    if (low) {
+      put('min-warn-text', 'You’re ' + short(MIN_SPEND - diyCents(s)) + ' short of our ' + short(MIN_SPEND) + ' minimum spend, so we can’t take this booking yet. For ' + minFor(s) + ' you need at least ' + need + ' participants (you have ' + s.participants + '). Add-ons don’t count towards the minimum.');
+      put('min-fix', 'Change to ' + need + ' participants'); $('min-fix').dataset.n = need;
+    }
 
     // step 3: suggested add-ons are marked on the vendor cards (see syncStores)
 
@@ -1367,7 +1380,7 @@
     $('time-warn').hidden = S.timeOk; var ei = $('end'); if (S.timeOk) ei.removeAttribute('aria-invalid'); else ei.setAttribute('aria-invalid','true');
     put('time-hint', ok ? lengthLabel(S.length) + ' · Singapore time' : 'Singapore time');
     put('when-meta', S.date || S.venue || ok ? [S.date ? new Date(S.date + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'short'}) : '', ok ? clock(S.time, 0) + '–' + clock(S.time, S.length) : ''].filter(Boolean).join(' · ') || 'Optional for now' : 'Optional for now'); S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
-    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 3); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
+    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 4); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
   }
   form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie') return; readForm(); render(false); });
   form.addEventListener('change', function(e){
@@ -1378,6 +1391,8 @@
     if (e.target.name === 'experience') track('experience_selected', {experience:S.experience});
   });
   form.querySelectorAll('[data-step]').forEach(function(b){ b.addEventListener('click', function(){ var i = $(b.dataset.step); i.value = clamp(Number(i.value) + Number(b.dataset.d), Number(i.min), Number(i.max)); readForm(); render(true); }); });
+
+  $('min-fix').addEventListener('click', function(){ $('participants').value = this.dataset.n; readForm(); render(true, 'Changed to ' + S.participants + ' participants.'); $('exp-total').scrollIntoView({block:'center'}); $('wiz-next').focus({preventScroll:true}); });
 
   // The yellow 'offline preview' notice only applies to the offline file, not the live site.
   if (isWeb()) { var pn = $('preview-notice'); if (pn) pn.hidden = true; }
@@ -1542,6 +1557,8 @@
   function showStep(k, focus){
     // Get ready opens once the planner has reached Request (or a request was sent); otherwise steps unlock one at a time.
     k = k === READY && (reached >= LAST || S.requested) ? READY : Math.max(1, Math.min(LAST, k, reached + 1)); reached = Math.max(reached, Math.min(k, LAST));
+    // Under the $500 minimum spend: stay on the DIY activity step, where the note says how many people it needs.
+    var held = k > 2 && belowMin(S) && !(k === READY && S.requested); if (held) k = 2;
     if (planV.hidden && !S.openedOnce) { S.openedOnce = true; track('planner_opened'); }
     if (k !== cur || planV.hidden) track('step_viewed', {step:k, step_name:STEPS[k - 1]});
     cur = k;
@@ -1560,6 +1577,7 @@
     $('wiz-again').hidden = !(k === LAST && S.requested);
     window.scrollTo(0, 0);
     var h = $(k === READY ? 'ws4-h' : k === LAST ? 'ws5-h' : 'ws' + k + '-h'); if (h && focus) h.focus({preventScroll:true});
+    if (held) { track('min_spend_shown', {participants:S.participants, activity:S.activity}); $('min-warn').scrollIntoView({block:'center'}); $('min-fix').focus({preventScroll:true}); }
   }
   function go(target, push){
     var m = /^#?plan-([1-4]|ready)$/.exec(target || '');
@@ -1722,6 +1740,7 @@
     sync(false);
   })();
   function sendRequest(){
+    if (belowMin(S)) { go(route(2)); return; } // the step explains the $500 minimum
     bf.querySelectorAll('.err-msg').forEach(function(m){ m.remove(); });
     var bad = [];
     function flag(i, msg){ bad.push(i); if (i.type === 'checkbox') return; i.setAttribute('aria-invalid','true'); var m = el('span','err-msg', msg); m.id = i.name + '-err'; i.setAttribute('aria-describedby', m.id); i.insertAdjacentElement('afterend', m); }
@@ -1789,11 +1808,11 @@
     rateRow(rl, 'Crunchy', 'One squishy packed with crunchy toppings', short(EXP.crunchy.pax));
     rateRow(rl, 'Duo', 'One Jelly and one Crunchy each', short(EXP.both.pax), 'Best value');
     rateRow(rl, 'Take-home squishy capsule', 'Decorated with rhinestone stickers', '+' + short(CONTAINER));
-    rateRow(rx, 'NOMI clicker keychain', 'By base size, 3 to 9 keys', short(CLICKER[3]) + '–' + short(CLICKER[9]));
+    rateRow(rx, 'NOMI clicker keychain', 'By base size, 4 to 9 keys', short(CLICKER[4]) + '–' + short(CLICKER[9]));
     rateRow(rx, 'Your logo on the capsule stickers', null, 'In your quote');
     rateRow(rx, 'Extra hosts for bigger groups', null, 'In your quote');
     rateRow(rx, 'Travel & set-up', 'Once per event, up to 2 hours on site. ' + short(LOGISTICS_BIG) + ' for ' + BIG_PAX + ' or more participants', short(LOGISTICS));
-    var n = 30; put('rate-example', 'Example: Duo for ' + n + ' people = ' + short((EXP.both.pax + CONTAINER) * n + LOGISTICS) + ' in total. Minimum ' + MIN_PAX + ' participants; up to 60 per session, ask us about bigger groups.');
+    var n = 30; put('rate-example', 'Example: Duo for ' + n + ' people = ' + short((EXP.both.pax + CONTAINER) * n + LOGISTICS) + ' in total. Minimum spend ' + short(MIN_SPEND) + ' per booking, including travel & set-up (add-ons not counted), and at least ' + MIN_PAX + ' participants; up to 60 per session, ask us about bigger groups.');
   })();
   // "Plan your company event" opens the same planner with "A company" already chosen in the Request step,
   // so companies get the same email code and confirmation email as everyone else.

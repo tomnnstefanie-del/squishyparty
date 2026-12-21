@@ -33,6 +33,12 @@ async function run(label, width, setup){
   await f.click(next); ok('Next -> step 2', await vis('#wstep-2'));
   await f.click('.exp-tile:has(input[value=jelly])'); ok('pick Jelly', (await txt('#exp-title'))==='Jelly');
   await f.click('.exp-tile:has(input[value=both])'); ok('pick Duo', (await txt('#exp-title')).startsWith('Duo'));
+  // $500 minimum spend: held on step 2 until there are enough people
+  await f.click('.act-tile:has(input[value=clicker])'); ok('clicker sizes are 4, 5, 6, 8 and 9 keys', (await f.evaluate(()=>[...document.querySelectorAll('[name=clicker]')].map(e=>e.value).join()))==='4,5,6,8,9');
+  ok('15 people on 4 keys is under $500: the note says 27 are needed', await vis('#min-warn') && /\$155 short/.test(await txt('#min-warn-text')) && /at least 27/.test(await txt('#min-warn-text')) && !(await vis('#tier-note')));
+  await f.click(next); ok('under the minimum, Next stays on step 2', await vis('#wstep-2') && !(await vis('#wstep-3')));
+  await f.click('#min-fix'); ok('one tap changes to 27 people ($501)', (await f.inputValue('#participants'))==='27' && (await txt('#exp-total'))==='$501.00' && !(await vis('#min-warn')) && await vis('#tier-note'));
+  await f.click('.act-tile:has(input[value=both])'); await f.evaluate(()=>{ const i=document.getElementById('participants'); i.value='15'; i.dispatchEvent(new Event('input',{bubbles:true})); });
   const tb=await txt('#total-price'); await f.click('label.addon'); await p.waitForTimeout(200); ok('squishy basket add-on toggles and adds to the total', await f.isChecked('#goodie') && (await txt('#total-price'))!==tb);
   ok('squishy basket is $5 per child (U.P. $7)', (await txt('#goodie-pill'))==='$5 per child U.P. $7' && (await txt('#goodie-price'))==='+$75'); ok('Other activities tab and our favour bags are gone', !(await f.evaluate(()=>!!document.getElementById('tab-a-entertainment'))) && !/Party favours from our own stores/.test(await f.evaluate(()=>document.getElementById('panel-a-styling').textContent)));
   await f.click(next); ok('Next -> step 3', await vis('#wstep-3'));
@@ -85,14 +91,20 @@ async function run(label, width, setup){
   const fails=res.filter(r=>r.startsWith('✗')); failed += fails.length + errs.length;
   console.log(`\n${label}: ${res.length-fails.length}/${res.length} passed`, fails.length? '\n'+fails.join('\n'):'', errs.length? '\nerrors: '+errs.join('; '):'');
 }
-await run('Sandboxed preview, desktop', 1280, async p=>{ await p.setContent('<iframe id=f sandbox="allow-scripts" style="width:1260px;height:880px;border:0"></iframe>'); await p.evaluate(h=>document.getElementById('f').srcdoc=h, html); await p.waitForTimeout(1200); return p.frames()[1]; });
-await run('Sandboxed preview, phone', 390, async p=>{ await p.setContent('<iframe id=f sandbox="allow-scripts" style="width:390px;height:880px;border:0"></iframe>'); await p.evaluate(h=>document.getElementById('f').srcdoc=h, html); await p.waitForTimeout(1200); return p.frames()[1]; });
-await run('Opened as a file, desktop', 1280, async p=>{ await p.goto('file://'+file); return p.mainFrame(); });
+// PART=desktop|phone|file|extras runs one part, so they can go side by side as separate processes; without it, everything runs
+const part = (k) => !process.env.PART || process.env.PART === k;
+await Promise.all([
+part('desktop') && run('Sandboxed preview, desktop', 1280, async p=>{ await p.setContent('<iframe id=f sandbox="allow-scripts" style="width:1260px;height:880px;border:0"></iframe>'); await p.evaluate(h=>document.getElementById('f').srcdoc=h, html); await p.waitForTimeout(1200); return p.frames()[1]; }),
+part('phone') && run('Sandboxed preview, phone', 390, async p=>{ await p.setContent('<iframe id=f sandbox="allow-scripts" style="width:390px;height:880px;border:0"></iframe>'); await p.evaluate(h=>document.getElementById('f').srcdoc=h, html); await p.waitForTimeout(1200); return p.frames()[1]; }),
+part('file') && run('Opened as a file, desktop', 1280, async p=>{ await p.goto('file://'+file); return p.mainFrame(); })
+]);
+if (part('extras')) {
 // browser back button when opened as a file
 const p=await b.newPage(); await p.goto('file://'+file); await p.click('.hero-actions a.btn-primary'); await p.click('#wiz-next'); await p.goBack(); await p.waitForTimeout(300);
 console.log('\nBrowser Back from step 2 ->', await p.evaluate(()=>!document.getElementById('wstep-1').hidden ? 'step 1 ✓' : 'wrong'));
+const jobs = []; // the checks below don't depend on each other, so they run together
 // Store QR gift test: a phone that scanned the poster keeps its gift; A takes $10 off, B adds a free squishy line
-for (const g of ['A', 'B']) {
+jobs.push(...['A', 'B'].map(async (g) => {
   const q = await b.newPage({viewport:{width:1280,height:900}}); const errs=[]; q.on('pageerror',e=>errs.push(e.message));
   await q.addInitScript(v=>{ try { localStorage.setItem('cc-gift', v); } catch (e) {} }, g);
   await q.goto('file://'+file+'?src=store&o=wcc'); await q.waitForTimeout(300);
@@ -103,9 +115,9 @@ for (const g of ['A', 'B']) {
     : h === 'You got a free jelly squishy for the birthday child!' && /Jelly squishy for the birthday child \(worth \$18\)Free/.test(bd) && !/was/.test(await q.evaluate(()=>document.getElementById('total-price').innerHTML));
   console.log('\nStore gift ' + g + ':', okG && !errs.length ? '✓' : '✗ ' + h + ' | ' + total + ' | ' + errs.join('; ')); if (!okG || errs.length) failed++;
   await q.close();
-}
+}));
 // Sharing: the address gets the phone's gift, and a new phone opening that forwarded link gets the same gift
-for (const g of ['A', 'B']) {
+jobs.push(...['A', 'B'].map(async (g) => {
   const q1 = await b.newPage(); await q1.addInitScript(v=>{ try { localStorage.setItem('cc-gift', v); } catch (e) {} }, g);
   await q1.goto('file://'+file+'?src=store&o=wcc'); await q1.waitForTimeout(300);
   const shared = await q1.evaluate(()=>location.href); await q1.close();
@@ -115,15 +127,17 @@ for (const g of ['A', 'B']) {
   const okS = /[?&]g=(q4|m8)/.test(shared) && got === g && (g === 'A' ? /\$10 off/ : /free jelly squishy/).test(h2);
   console.log('\nForwarded link keeps gift ' + g + ':', okS ? '✓' : '✗ ' + shared + ' | ' + got + ' | ' + h2); if (!okS) failed++;
   await ctx.close();
-}
+}));
 // A store gift scanned more than 14 days ago without a request has ended
-{
+jobs.push((async () => {
   const q = await b.newPage({viewport:{width:1280,height:900}});
   await q.addInitScript(()=>{ try { localStorage.setItem('cc-gift', 'A'); localStorage.setItem('cc-gift-at', String(Date.now() - 20 * 864e5)); } catch (e) {} });
   await q.goto('file://'+file+'?src=store&o=wcc'); await q.waitForTimeout(300);
   const ended = await q.evaluate(()=>document.getElementById('store-gift').hidden && /store gift has ended/.test(document.getElementById('ref-banner').textContent));
   console.log('\nStore gift ended after 14 days:', ended ? '✓' : '✗'); if (!ended) failed++;
   await q.close();
+})());
+await Promise.all(jobs);
 }
 await b.close();
 if (failed) { console.error(failed + ' click-through problem(s)'); process.exit(1); }
