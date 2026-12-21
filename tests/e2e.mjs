@@ -162,6 +162,8 @@ try {
   console.log('security');
   const low = await api({ ...base, plan: { ...base.plan, participants: 11, wax: false, addons: ['js-photo-1'] } }, { 'X-Forwarded-For': '10.0.0.4' });
   assert.ok(low.s === 400 && /minimum spend is \$500/.test(JSON.stringify(low))); ok('under the $500 minimum spend is refused by the server, even with add-ons');
+  const kept = await api({ ...base, contact: { ...base.contact, email: '' }, plan: { ...base.plan, participants: 10, experience: 'jelly', wax: false, addons: [], topUp: true } }, { 'X-Forwarded-For': '10.0.0.4' });
+  assert.ok(kept.s === 200 && kept.b.totalCents === 50000 && sent().at(-1).text.includes('Minimum spend top-up: $170.00')); ok('10 people on Jelly can pay the $500 minimum: a $170 top-up line in Telegram');
   let x = await api({ ...base, plan: { ...base.plan, addons: ['free-unicorn'] } }, { 'X-Forwarded-For': '10.0.0.3' });
   assert.equal(x.s, 400); ok('tampered add-on id is rejected (400)');
   const before = sent().length;
@@ -376,8 +378,9 @@ try {
   assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'payment', cents: 5000 })).s, 200);
   const xb = await xbook(); assert.ok(xb.totalCents === 150000 && xb.paidCents === 34000 && xb.balanceCents === 116000 && xb.start === '17:30' && xb.end === '20:00' && xb.plan.extra.cents === 5000);
   ok('an agreed extra charge is added by a revision: $1,450 + $50, less $290 and $50 paid, leaves $1,160');
-  assert.equal((await admPost2({ action: 'revise', ref: xref, plan: { ...longer, participants: 12 } })).s, 400);
-  ok('a revision can’t take a booking under the $500 minimum spend');
+  const xl = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, participants: 12 } });
+  assert.ok(xl.s === 200 && xl.b.revision.totalCents === 50000 && xl.b.revision.diff.includes('Minimum spend top-up: none → $74.00'));
+  ok('a revision that falls below $500 is topped up to the minimum, and says so');
 
   // Thank-you reward for the family who referred a friend
   console.log('referral rewards');

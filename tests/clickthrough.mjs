@@ -35,9 +35,17 @@ async function run(label, width, setup){
   await f.click('.exp-tile:has(input[value=both])'); ok('pick Duo', (await txt('#exp-title')).startsWith('Duo'));
   // $500 minimum spend: held on step 2 until there are enough people
   await f.click('.act-tile:has(input[value=clicker])'); ok('clicker sizes are 4, 5, 6, 8 and 9 keys', (await f.evaluate(()=>[...document.querySelectorAll('[name=clicker]')].map(e=>e.value).join()))==='4,5,6,8,9');
-  ok('15 people on 4 keys is under $500: the note says 27 are needed', await vis('#min-warn') && /\$155 short/.test(await txt('#min-warn-text')) && /at least 27/.test(await txt('#min-warn-text')) && !(await vis('#tier-note')));
+  ok('15 people on 4 keys is under $500: the note says 27 are needed', await vis('#min-warn') && /\$155 below our \$500/.test(await txt('#min-warn-text')) && /27 participants/.test(await txt('#min-fix-t')) && !(await vis('#tier-note')));
   await f.click(next); ok('under the minimum, Next stays on step 2', await vis('#wstep-2') && !(await vis('#wstep-3')));
   await f.click('#min-fix'); ok('one tap changes to 27 people ($501)', (await f.inputValue('#participants'))==='27' && (await txt('#exp-total'))==='$501.00' && !(await vis('#min-warn')) && await vis('#tier-note'));
+  const people=n=>f.evaluate(n=>{ const i=document.getElementById('participants'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); }, String(n));
+  await f.click('.act-tile:has(input[value=squishy])'); await f.click('.exp-tile:has(input[value=jelly])'); await people(10);
+  ok('10 on Jelly: offers 6-key clickers for $510', (await txt('#min-more-t'))==='Add 6-key clickers for everyone' && (await txt('#min-more-s')).startsWith('$510 in total, $10 above'));
+  await f.click('#min-keep'); ok('keep my plan: $170 top-up line, $500 total', await vis('#topup-row') && (await txt('#topup-amt'))==='$170.00' && (await txt('#exp-total'))==='$500.00' && (await txt('#total-price'))==='$500.00' && !(await vis('#min-warn')));
+  await f.click(next); ok('a topped-up plan can go on', await vis('#wstep-3')); await f.click('#wiz-back');
+  await people(11); ok('changing the plan asks again', await vis('#min-warn') && !(await vis('#topup-row'))); await people(10); await f.click('#topup-undo'); ok('other options can be reopened', await vis('#min-warn'));
+  await f.click('#min-more'); ok('taking the offer adds 6-key clickers', (await txt('#exp-total'))==='$510.00' && await f.isChecked('[name=clicker][value="6"]') && await f.isChecked('[name=activity][value=both]') && !(await vis('#min-warn')));
+  await f.click('.exp-tile:has(input[value=both])'); await f.click('.nomi-size:has(input[value="4"])');
   await f.click('.act-tile:has(input[value=both])'); await f.evaluate(()=>{ const i=document.getElementById('participants'); i.value='15'; i.dispatchEvent(new Event('input',{bubbles:true})); });
   const tb=await txt('#total-price'); await f.click('label.addon'); await p.waitForTimeout(200); ok('squishy basket add-on toggles and adds to the total', await f.isChecked('#goodie') && (await txt('#total-price'))!==tb);
   ok('squishy basket is $5 per child (U.P. $7)', (await txt('#goodie-pill'))==='$5 per child U.P. $7' && (await txt('#goodie-price'))==='+$75'); ok('Other activities tab and our favour bags are gone', !(await f.evaluate(()=>!!document.getElementById('tab-a-entertainment'))) && !/Party favours from our own stores/.test(await f.evaluate(()=>document.getElementById('panel-a-styling').textContent)));

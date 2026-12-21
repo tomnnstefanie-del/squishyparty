@@ -363,6 +363,9 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
       assert.equal(minPeople(mk(a, e, +c, 10)), n, k);
       assert.ok(minSpendError(mk(a, e, +c, n - 1)), k); assert.equal(minSpendError(mk(a, e, +c, n)), null, k);
     }
+    const kept = priceRequest({ ...mk('squishy', 'jelly', 0, 10), topUp: true, addons: ['js-photo-1'] }); // the add-on is on top of the minimum
+    assert.ok(kept.squishyCents === 50000 && kept.topUpCents === 17000 && kept.totalCents === 65000);
+    assert.equal(priceRequest({ ...mk('squishy', 'both', 0, 12), topUp: true }).squishyCents, 51000); // never added when it's already met
     const both = (e) => [4, 5, 6, 8, 9].map((c) => minPeople(mk('both', e, c, 10)));
     assert.deepEqual(both('both'), [10, 10, 10, 10, 10]); assert.deepEqual(both('jelly'), [12, 11, 10, 10, 10]); assert.deepEqual(both('crunchy'), [11, 10, 10, 10, 10]);
     // The FAQ says the same numbers
