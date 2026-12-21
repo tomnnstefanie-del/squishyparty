@@ -378,6 +378,9 @@ try {
   assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'payment', cents: 5000 })).s, 200);
   const xb = await xbook(); assert.ok(xb.totalCents === 150000 && xb.paidCents === 34000 && xb.balanceCents === 116000 && xb.start === '17:30' && xb.end === '20:00' && xb.plan.extra.cents === 5000);
   ok('an agreed extra charge is added by a revision: $1,450 + $50, less $290 and $50 paid, leaves $1,160');
+  const xt = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, addons: ['t-table'], tables: 4 } });
+  assert.ok(xt.s === 200 && xt.b.revision.totalCents === 153000 && xt.b.revision.vendors.length === 0); await admPost2({ action: 'revision', ref: xref, n: xt.b.revision.n, step: 'discard' });
+  ok('tables can be added to a booking from the dashboard, $20 each');
   const xl = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, participants: 12 } });
   assert.ok(xl.s === 200 && xl.b.revision.totalCents === 50000 && xl.b.revision.diff.includes('Minimum spend top-up: none → $74.00'));
   ok('a revision that falls below $500 is topped up to the minimum, and says so');

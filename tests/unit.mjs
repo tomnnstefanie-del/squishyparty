@@ -363,6 +363,8 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
       assert.equal(minPeople(mk(a, e, +c, 10)), n, k);
       assert.ok(minSpendError(mk(a, e, +c, n - 1)), k); assert.equal(minSpendError(mk(a, e, +c, n)), null, k);
     }
+    const tb = dateOK(); tb.plan.addons = ['t-table']; tb.plan.tables = 3; assert.equal(priceRequest(validateRequest(tb).plan).addons[0].cents, 6000); // $20 per table
+    bad((g) => { g.plan.addons = ['t-table']; g.plan.tables = 0; }, 'tables'); bad((g) => { g.plan.addons = ['t-table']; g.plan.tables = 1.5; }, 'tables');
     const kept = priceRequest({ ...mk('squishy', 'jelly', 0, 10), topUp: true, addons: ['js-photo-1'] }); // the add-on is on top of the minimum
     assert.ok(kept.squishyCents === 50000 && kept.topUpCents === 17000 && kept.totalCents === 65000);
     assert.equal(priceRequest({ ...mk('squishy', 'both', 0, 12), topUp: true }).squishyCents, 51000); // never added when it's already met

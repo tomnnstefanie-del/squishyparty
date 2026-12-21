@@ -178,6 +178,7 @@
     {id:'bl-poster', sec:'Add-ons', cat:'styling', name:'Foamboard poster with easel', vendor:'Bloom', status:'approved', basis:'booking', price:5000, rec:0, img:'img/bloom/foam-poster.jpg', cap:'An A3 or A4 welcome sign on an easel', inc:['1 foamboard poster (A3 or A4)','1 easel stand'], cond:[]},
     {id:'s-favours', hidden:true, cat:'styling', name:'Party favour bags', vendor:'Tom & Stefanie', status:'demo', basis:'child', price:600, rec:0, cap:'One per child', inc:['Themed bag','Sticker sheet','Thank-you tag'], cond:['Confirmed with your quotation']},
     // Squishy basket (owner, 12 Nov 2026): one glossy squishy for each child to take home, $5 (U.P. $7), ticked on the Squishy DIY step, one per participant.
+    {id:'t-table', cat:'favours', name:'Table rental', vendor:'Tom & Stefanie', status:'approved', basis:'table', price:2000, rec:0, cap:'Our table for the activity', inc:['We bring the table and take it back after'], cond:['Confirmed with your quotation']},
     {id:'t-goodie', cat:'favours', name:'Squishy basket: a glossy squishy for each child', vendor:'Tom & Stefanie', status:'approved', basis:'child', price:500, was:700, rec:0, cap:'One per child', inc:['A glossy squishy for each child to take home'], cond:['Confirmed with your quotation']},
   ];
   var BYID = {}; P.forEach(function(p){ BYID[p.id] = p; });
@@ -197,8 +198,8 @@
   function clamp(n, lo, hi){ n = Math.round(Number(n)); return isNaN(n) ? lo : Math.min(hi, Math.max(lo, n)); }
   function squishyCents(exp, n){ return EXP[exp].pax * billable(n); }
   function logoEl(vendor){ vendor = vendor || 'Butter Studio'; var w = el('span','bs-logo'), im = document.createElement('img'), done = false; function fallback(){ if (done) return; done = true; if (im.parentNode) im.replaceWith(el('span','bs-word', vendor)); } if (!LOGOS[vendor]) { w.appendChild(el('span','bs-word', vendor)); return w; } im.alt = vendor; im.decoding = 'async'; im.addEventListener('error', fallback); im.addEventListener('load', function(){ if (im.naturalWidth) done = true; else fallback(); }); im.src = LOGOS[vendor]; setTimeout(function(){ if (!im.complete || !im.naturalWidth) fallback(); }, 6000); w.appendChild(im); return w; }
-  function basisLabel(p){ return {booking:'per order', cake:'per cake', box:'per box', child:'per person', pax:'per person'}[p.basis]; }
-  function qtyFor(p, s){ if (p.basis === 'child' || p.basis === 'pax') return Math.max(s.participants, p.min || 0); return 1; }
+  function basisLabel(p){ return {booking:'per order', cake:'per cake', box:'per box', table:'per table', child:'per person', pax:'per person'}[p.basis]; }
+  function qtyFor(p, s){ if (p.basis === 'child' || p.basis === 'pax') return Math.max(s.participants, p.min || 0); return p.basis === 'table' ? s.tables : 1; }
   function costFor(p, s){ return p.price == null ? null : p.price * qtyFor(p, s); }
   function clock(start, mins){ if (!start) return null; var hm = start.split(':'), t = (+hm[0]) * 60 + (+hm[1]) + mins, h = Math.floor(t / 60) % 24, m = t % 60; return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? ' am' : ' pm'); }
   function range(start, a, b){ var x = clock(start, a), y = clock(start, b); if (!x) return null; var sx = x.slice(-2), sy = y.slice(-2); return (sx === sy ? x.slice(0, -3) : x) + '–' + y; }
@@ -206,7 +207,7 @@
   function mins(t){ if (!t) return null; var a = t.split(':'); return (+a[0]) * 60 + (+a[1]); }
 
   /* ================= STATE ================= */
-  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:4, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
+  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:4, selected:[], customised:false, topUpFor:'', tables:1, childName:'', childAge:'' };
 
   function foundation(s){
     var items = baseItems(s);
@@ -1237,7 +1238,7 @@
       {id:'food', auto:!!food, done:!!food || !!S.done.food, t:food ? 'Food chosen' : 'Sort out party food', sub:food ? food.name : 'Add catering from our partners, or tick if you’re arranging it', act:food ? null : ['Browse food', 3, 'tab-a-food']},
       {id:'invite', t:'Send invitations', sub:'Pick a design and share it on WhatsApp with the ready-made caption', act:['Make invitation', 'ready', 'tab-p-inv']},
       {id:'request', auto:true, done:!!S.requested, t:'Request availability', sub:'We email your quotation and confirm every partner', act:['Go to request', 4]},
-      {id:'tables', t:'Arrange tables and chairs', sub:'Your coordinator confirms how many for ' + s.participants + ' participants'},
+      {id:'tables', t:s.selected.indexOf('t-table') >= 0 ? 'Arrange chairs' : 'Arrange tables and chairs', sub:s.selected.indexOf('t-table') >= 0 ? 'We’re bringing ' + s.tables + (s.tables === 1 ? ' table' : ' tables') + '. You just need seats for ' + s.participants : 'Your coordinator confirms how many for ' + s.participants + ' participants'},
       {id:'headcount', t:'Confirm the final headcount', sub:'About ' + s.participants + ' participants so far'},
       {id:'diet', t:'Share dietary needs', sub:'Tell your coordinator once you’ve requested availability'}
     ];
@@ -1300,14 +1301,15 @@
     var gb = BYID['t-goodie'], gOn = s.selected.indexOf('t-goodie') >= 0;
     put('goodie-qty', s.participants + ' glossy squishies, one per child'); put('goodie-up', 'U.P. ' + short(gb.was * s.participants));
     put('goodie-price', '+' + short(gb.price * s.participants)); $('goodie').checked = gOn;
+    var tOn = s.selected.indexOf('t-table') >= 0; $('table-rent').checked = tOn; $('table-count').hidden = !tOn; put('table-price', '+' + short(BYID['t-table'].price * s.tables));
     var low = belowMin(s), need = minPeople(s);
     put('tier-note', 'Minimum spend ' + short(MIN_SPEND) + ', including travel & set-up. For ' + minFor(s) + ', that’s ' + need + ' or more participants.');
     $('tier-note').hidden = low; $('min-warn').hidden = !low || toppedUp(s); $('topup-row').hidden = !toppedUp(s);
     if (low) {
       var gap = short(MIN_SPEND - diyCents(s)), offer = minOffer(s);
-      put('min-warn-text', 'Your plan is ' + gap + ' below our ' + short(MIN_SPEND) + ' minimum');
+      put('min-warn-text', 'Minimum ' + short(MIN_SPEND) + ' needed');
       $('min-more').hidden = !offer;
-      if (offer) { put('min-more-t', offer.text); put('min-more-s', short(offer.cents) + ' in total' + (offer.cents > MIN_SPEND ? ', ' + short(offer.cents - MIN_SPEND) + ' above the minimum' : '')); }
+      if (offer) { put('min-more-t', offer.text); put('min-more-s', short(offer.cents) + ' in total'); }
       put('min-fix-t', 'Change to ' + need + ' participants'); put('min-fix-s', short(diyCents(Object.assign({}, s, {participants:need}))) + ' in total'); $('min-fix').dataset.n = need;
       put('min-keep-s', short(MIN_SPEND) + ' in total, including a ' + gap + ' top-up');
       put('topup-amt', money(MIN_SPEND - diyCents(s)));
@@ -1398,6 +1400,7 @@
   function readForm(){
     var d = new FormData(form);
     S.participants = clamp(d.get('participants'), MIN_PAX, 60); // the planner starts at the 10-participant minimum
+    S.tables = clamp(d.get('tables'), 1, 10);
     $('participants-warn').hidden = !(Number(d.get('participants')) > 60);
     S.date = d.get('date') || ''; S.time = d.get('time') || ''; S.end = d.get('end') || '';
     var a = mins(S.time), b = mins(S.end), ok = a != null && b != null && b > a;
@@ -1407,10 +1410,12 @@
     put('when-meta', S.date || S.venue || ok ? [S.date ? new Date(S.date + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'short'}) : '', ok ? clock(S.time, 0) + '–' + clock(S.time, S.length) : ''].filter(Boolean).join(' · ') || 'Optional for now' : 'Optional for now'); S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
     S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 4); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
   }
-  form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie') return; readForm(); render(false); });
+  form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie' || e.target.id === 'table-rent') return; readForm(); render(false); });
   form.addEventListener('change', function(e){
     if (e.target.dataset && e.target.dataset.todo) return; // to-do ticks are handled separately
     if (e.target.id === 'goodie') { var gi = S.selected.indexOf('t-goodie'); if (e.target.checked && gi < 0) S.selected.push('t-goodie'); if (!e.target.checked && gi >= 0) S.selected.splice(gi, 1); track(e.target.checked ? 'addon_added' : 'addon_removed', {id:'t-goodie', category:'favours', vendor:'Tom & Stefanie'}); render(true, (e.target.checked ? 'Added' : 'Removed') + ' the squishy basket.'); return; }
+    if (e.target.id === 'table-rent') { var ti = S.selected.indexOf('t-table'); if (e.target.checked && ti < 0) S.selected.push('t-table'); if (!e.target.checked && ti >= 0) S.selected.splice(ti, 1); track(e.target.checked ? 'addon_added' : 'addon_removed', {id:'t-table', category:'favours', vendor:'Tom & Stefanie'}); render(true, (e.target.checked ? 'Added' : 'Removed') + ' table rental.'); return; }
+    if (e.target.name === 'tables') e.target.value = S.tables;
     if (e.target.name === 'participants') e.target.value = S.participants;
     readForm(); render(true);
     if (e.target.name === 'experience') track('experience_selected', {experience:S.experience});
@@ -1790,7 +1795,7 @@
     var d = new FormData(bf), T = totals(S);
     var payload = {
       v: 1,
-      plan: { participants:S.participants, activity:S.activity, experience:S.experience, wax:S.wax, clicker:S.clicker, topUp:toppedUp(S), addons:S.selected.slice(), date:S.date, start:S.time, end:S.end, custom:customPayload() },
+      plan: { participants:S.participants, activity:S.activity, experience:S.experience, wax:S.wax, clicker:S.clicker, topUp:toppedUp(S), tables:S.tables, addons:S.selected.slice(), date:S.date, start:S.time, end:S.end, custom:customPayload() },
       contact: { parentName:d.get('parentName'), phone:(d.get('phone') || '').trim(), phoneCountry:d.get('phoneCountry') || 'SG', email:d.get('email'), venueName:(d.get('reqSpot') || '').trim(), companyName:isCompany() ? (d.get('companyName') || '').trim() : '', companyUen:isCompany() ? (d.get('companyUen') || '').trim() : '', billingEmail:isCompany() ? (d.get('billingEmail') || '').trim() : '', billingContact:isCompany() ? (d.get('billingContact') || '').trim() : '', poRef:isCompany() ? (d.get('poRef') || '').trim() : '', billingNotes:isCompany() ? (d.get('billingNotes') || '').trim() : '', address:d.get('address'), postalCode:d.get('postalCode'), notes:d.get('notes') || '' },
       consent: true, website: d.get('website') || '', // agreed by sending, as the notice under the form says
       bookingFor: isCompany() ? 'company' : 'family', wantQuote: true,

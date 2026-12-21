@@ -531,7 +531,7 @@ __FOOTER__
     hs.appendChild(hl);
   }
   function amendForm(b){
-    var f = el('div', 'mg-amend'), p = b.plan, adds = p.addons.slice();
+    var f = el('div', 'mg-amend'), p = b.plan, adds = p.addons.slice(), tables = p.tables || 1;
     var d = el('details'); d.appendChild(el('summary', null, 'Amend this booking (creates a draft revision)')); f.appendChild(d);
     var g = el('div', 'mg-grid');
     function field(lab, inp){ var l = el('label'); l.appendChild(el('span', null, lab)); l.appendChild(inp); g.appendChild(l); return inp; }
@@ -544,7 +544,7 @@ __FOOTER__
     var byId = {}; (last.addonList || []).forEach(function(a){ byId[a.id] = a; });
     function drawAdds(){ al.textContent = ''; al.appendChild(el('span', 'mg-lab', 'Add-ons'));
       if (!adds.length) al.appendChild(el('p', 'mg-fine', 'None'));
-      adds.forEach(function(id, i){ var a = byId[id] || {name:id, vendor:''}; var r = el('div', 'mg-row'); r.appendChild(el('span', null, a.name + ' · ' + a.vendor)); r.appendChild(btn('Remove', '', function(){ adds.splice(i, 1); drawAdds(); })); al.appendChild(r); });
+      adds.forEach(function(id, i){ var a = byId[id] || {name:id, vendor:''}; var r = el('div', 'mg-row'); r.appendChild(el('span', null, a.name + ' · ' + a.vendor)); if (id === 't-table') { var tq = input('number', tables); tq.min = 1; tq.max = 10; tq.setAttribute('aria-label', 'How many tables'); tq.className = 'mg-tables'; tq.addEventListener('input', function(){ tables = +tq.value; }); r.appendChild(tq); } r.appendChild(btn('Remove', '', function(){ adds.splice(i, 1); drawAdds(); })); al.appendChild(r); });
       var sel = el('select'); var o0 = el('option', null, 'Add an add-on…'); o0.value = ''; sel.appendChild(o0);
       var groups = {}; (last.addonList || []).forEach(function(a){ if (adds.indexOf(a.id) < 0) (groups[a.vendor] = groups[a.vendor] || []).push(a); });
       Object.keys(groups).forEach(function(v){ var og = document.createElement('optgroup'); og.label = v; groups[v].forEach(function(a){ var o = el('option', null, a.name + (a.price != null ? ' · ' + money(a.price) : ' · priced in quote')); o.value = a.id; og.appendChild(o); }); sel.appendChild(og); });
@@ -559,7 +559,7 @@ __FOOTER__
     var note = el('input'); note.placeholder = 'Note (optional), e.g. customer WhatsApp 3 Nov'; note.className = 'mg-note'; d.appendChild(note);
     d.appendChild(btn('Create draft revision', 'go', function(){
       var xc = xa.value.trim() ? cents(xa.value) : 0; if ((xl.value.trim() || xa.value.trim()) && !(xc > 0 && xl.value.trim())) { alert('For an extra charge, fill in both what it’s for and the amount.'); return; }
-      post({ action:'revise', ref:b.ref, note:note.value, plan:{ participants:+pax.value, date:date.value, start:st.value, end:en.value, experience:ex.value, wax:false, addons:adds, extra:xc ? { label:xl.value.trim(), cents:xc } : null } });
+      post({ action:'revise', ref:b.ref, note:note.value, plan:{ participants:+pax.value, date:date.value, start:st.value, end:en.value, experience:ex.value, wax:false, addons:adds, tables:adds.indexOf('t-table') >= 0 ? tables : undefined, extra:xc ? { label:xl.value.trim(), cents:xc } : null } });
     }));
     d.appendChild(el('p', 'mg-fine', 'Priced on the server. Items already quoted keep their original price; new items use today’s price. Nothing is sent until you review it.'));
     return f;

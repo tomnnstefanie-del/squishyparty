@@ -1768,3 +1768,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .min-best small{color:#fff}
 .topup-undo{padding:4px 0;border:0;background:none;color:var(--cobalt);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .mg-extra{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:6px 0 8px}
+.addon + .addon{margin-top:10px}
+.table-count{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px 0;font-weight:700;font-size:.9375rem}
+.table-count[hidden]{display:none}
+.mg-tables{width:72px;min-height:38px;margin-left:auto;padding:6px 10px;border:1.5px solid var(--line-2);border-radius:10px;font:inherit}
+.table-count input{width:72px;min-height:44px;padding:8px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-weight:400}
