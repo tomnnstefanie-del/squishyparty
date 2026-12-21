@@ -50,8 +50,8 @@ async function run(label, width, setup){
   const tb=await txt('#total-price'); await f.click('label.addon'); await p.waitForTimeout(200); ok('squishy basket add-on toggles and adds to the total', await f.isChecked('#goodie') && (await txt('#total-price'))!==tb);
   ok('squishy basket is $5 per child (U.P. $7)', (await txt('#goodie-pill'))==='$5 per child U.P. $7' && (await txt('#goodie-price'))==='+$75'); ok('Other activities tab and our favour bags are gone', !(await f.evaluate(()=>!!document.getElementById('tab-a-entertainment'))) && !/Party favours from our own stores/.test(await f.evaluate(()=>document.getElementById('panel-a-styling').textContent)));
   const num=async()=>parseFloat((await txt('#total-price')).replace(/[^0-9.]/g,'')), t0=await num();
-  await f.click('label[for=table-rent]'); ok('table rental adds $20', await num()===t0+20 && await vis('#table-count')); await f.click('[data-step=tables][data-d="1"]'); ok('two tables are $40', await num()===t0+40 && (await txt('#table-price'))==='+$40');
-  await f.click('label[for=table-rent]'); ok('table rental can be removed', await num()===t0 && !(await vis('#table-count')));
+  await f.click('label[for=table-rent]'); ok('table rental adds $20, one table only', await num()===t0+20 && !(await f.evaluate(()=>document.querySelector('[name=tables]'))));
+  await f.click('label[for=table-rent]'); ok('table rental can be removed', await num()===t0);
   await f.click(next); ok('Next -> step 3', await vis('#wstep-3'));
   ok('step 3 opens on the add-on tabs (no plan-so-far box)', !(await f.evaluate(()=>!!document.querySelector('.rec-acc'))) && await vis('#addon-tabs'));
   await f.click('#tab-a-styling'); ok('add-on tab Styling', await vis('#panel-a-styling'));

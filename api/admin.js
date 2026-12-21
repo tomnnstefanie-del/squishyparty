@@ -26,6 +26,7 @@ import { revisedQuotationEmail } from '../lib/emails.js';
 import { sendTelegram, sendTelegramDocument } from '../lib/telegram.js';
 import { sendDigest } from './digest.js';
 import { stepReward, listRewards } from '../lib/rewards.js';
+import { statusLink } from '../lib/status-link.js';
 
 const rateLimited = limiter(60, 10 * 60 * 1000); // per instance, on top of the shared lockout
 const REF = /^SP-\d{6}-[0-9A-F]{4}$/;
@@ -72,7 +73,7 @@ export default async function handler(req, res) {
       console.warn('[admin] wrong password'); // no address or password logged
       throw new HttpError(401, 'That password isn’t right.');
     }
-    if (req.method === 'GET') { const st = await readStats(); return res.status(200).json({ ok: true, ...st, rewards: st.connected ? await listRewards() : [], addonList: ADDON_LIST, experiences: EXP_NAME }); }
+    if (req.method === 'GET') { const st = await readStats(); if (st.bookings) st.bookings = st.bookings.map((x) => ({ ...x, afterUrl: statusLink('', x.ref, 'after') })); return res.status(200).json({ ok: true, ...st, rewards: st.connected ? await listRewards() : [], addonList: ADDON_LIST, experiences: EXP_NAME }); }
 
     assertSameOrigin(req);
     const b = await readJson(req, 8 * 1024);

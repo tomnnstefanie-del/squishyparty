@@ -131,7 +131,7 @@ t('quotation email attaches the PDF, with a quotation subject', () => {
   assert.equal(e.attachments.length, 1); assert.equal(e.attachments[0].contentType, 'application/pdf');
   for (const s of ['itemised PDF quotation is attached', 'not yet confirmed', 'Confetti Club', 'with your $10 off']) assert.ok((e.text + e.html).includes(s), s);
   const f = confirmationEmail({ ref: 'SP-3', plan: v.plan, contact: v.contact, price, quote: { pdf: Buffer.from('%PDF-1.4'), filename: 'q.pdf', totalCents: price.totalCents, discountCents: 0, freeSquishy: true } });
-  assert.ok(f.html.includes('plus a free jelly squishy for the birthday child') && !f.html.includes('$10 off'));
+  assert.ok(f.html.includes('plus a free Jelly squishy for the birthday child') && !f.html.includes('$10 off'));
 });
 t('friend’s code: a free jelly squishy (no $10 off), not their own, first party only; the capsule QR is $10 off', () => {
   const { makeReferralCode, readReferralCode, samePerson } = Ref; const code = makeReferralCode('Mia Tan');
@@ -143,7 +143,9 @@ t('friend’s code: a free jelly squishy (no $10 off), not their own, first part
   assert.equal(friendSquishyFor({ source: 'capsule' }, readReferralCode, samePerson, 'Sarah Lim'), false);
   const buf = quotePdf({ ref: 'SP-261107-AB12', issued: new Date('2026-11-07T10:00:00+08:00'), plan: v.plan, contact: v.contact, price, bookingFor: 'family', discountCents: 0, friendSquishy: true, site: 'https://example.sg' });
   const pdf = [...buf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map((m) => { try { return nodeZlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { return ''; } }).join('');
-  assert.ok(pdf.includes('a free jelly squishy for the birthday child') && !pdf.includes('$10 off'));
+  assert.ok(pdf.includes('a free Jelly squishy for the birthday child') && !pdf.includes('$10 off'));
+  const g = dateOK(); g.referral = { code: 'MIA-K7Q2', partyItem: 'clicker' }; g.plan.activity = 'squishy'; g.plan.clicker = 0; assert.equal(validateRequest(g).referral.partyItem, 'jelly'); // follows the activity
+  g.plan.activity = 'both'; g.plan.clicker = 6; assert.equal(validateRequest(g).referral.partyItem, 'clicker');
   assert.equal(referralDiscount({ code }, readReferralCode, samePerson, 'Mia Lee'), 0); // same first name: the team checks
   assert.equal(referralDiscount({ code, returning: true }, readReferralCode, samePerson, 'Sarah Lim'), 0);
   assert.equal(referralDiscount({ code: 'MIA-ZZZZ' }, readReferralCode, samePerson, 'Sarah Lim'), 0);
@@ -152,8 +154,10 @@ t('friend’s code: a free jelly squishy (no $10 off), not their own, first part
 });
 t('after-party message has care tips, the feedback link with their reference, and their referral link', () => {
   const m = afterPartyMessage({ ref: 'SP-261107-AB12', contact: v.contact, shareCode: 'SARAH-AB23', site: 'https://example.sg' });
-  for (const x of ['https://example.sg/#care', 'https://example.sg/feedback.html?ref=SP-261107-AB12', '?ref=SARAH-AB23', 'a free jelly squishy for the birthday child (worth $18)']) assert.ok(m.includes(x), x);
-  assert.ok(!m.includes('$10'));
+  for (const x of ['https://example.sg/#care', 'https://example.sg/feedback.html?ref=SP-261107-AB12', '?ref=SARAH-AB23', 'FREE Jelly Squishy (worth $18) OR a FREE Clicker', 'Hii Sarah!', 'celebrating with Confetti Club', 'at our party']) assert.ok(m.includes(x), x);
+  assert.ok(!m.includes('$10') && !m.includes('**'));
+  const n = afterPartyMessage({ ref: 'SP-1', contact: v.contact, shareCode: 'SARAH-AB23', site: 'https://example.sg', activity: 'clicker', child: 'Claudia' });
+  assert.ok(n.includes('celebrating Claudia’s special day with') && n.includes('at Claudia’s birthday party') && n.includes('their own clickers') && !n.includes('#care'));
 });
 t('feedback: 1-5 stars only, unknown references dropped, photo must be a JPEG', () => {
   assert.throws(() => validateFeedback({ rating: 6 }), (e) => e.field === 'rating');
@@ -363,8 +367,7 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
       assert.equal(minPeople(mk(a, e, +c, 10)), n, k);
       assert.ok(minSpendError(mk(a, e, +c, n - 1)), k); assert.equal(minSpendError(mk(a, e, +c, n)), null, k);
     }
-    const tb = dateOK(); tb.plan.addons = ['t-table']; tb.plan.tables = 3; assert.equal(priceRequest(validateRequest(tb).plan).addons[0].cents, 6000); // $20 per table
-    bad((g) => { g.plan.addons = ['t-table']; g.plan.tables = 0; }, 'tables'); bad((g) => { g.plan.addons = ['t-table']; g.plan.tables = 1.5; }, 'tables');
+    const tb = dateOK(); tb.plan.addons = ['t-table']; assert.equal(priceRequest(validateRequest(tb).plan).addons[0].cents, 2000); // one table, $20
     const kept = priceRequest({ ...mk('squishy', 'jelly', 0, 10), topUp: true, addons: ['js-photo-1'] }); // the add-on is on top of the minimum
     assert.ok(kept.squishyCents === 50000 && kept.topUpCents === 17000 && kept.totalCents === 65000);
     assert.equal(priceRequest({ ...mk('squishy', 'both', 0, 12), topUp: true }).squishyCents, 51000); // never added when it's already met

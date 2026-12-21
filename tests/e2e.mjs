@@ -378,9 +378,9 @@ try {
   assert.equal((await admPost2({ action: 'payment', ref: xref, kind: 'payment', cents: 5000 })).s, 200);
   const xb = await xbook(); assert.ok(xb.totalCents === 150000 && xb.paidCents === 34000 && xb.balanceCents === 116000 && xb.start === '17:30' && xb.end === '20:00' && xb.plan.extra.cents === 5000);
   ok('an agreed extra charge is added by a revision: $1,450 + $50, less $290 and $50 paid, leaves $1,160');
-  const xt = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, addons: ['t-table'], tables: 4 } });
-  assert.ok(xt.s === 200 && xt.b.revision.totalCents === 153000 && xt.b.revision.vendors.length === 0); await admPost2({ action: 'revision', ref: xref, n: xt.b.revision.n, step: 'discard' });
-  ok('tables can be added to a booking from the dashboard, $20 each');
+  const xt = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, addons: ['t-table'] } });
+  assert.ok(xt.s === 200 && xt.b.revision.totalCents === 147000 && xt.b.revision.vendors.length === 0); await admPost2({ action: 'revision', ref: xref, n: xt.b.revision.n, step: 'discard' });
+  ok('our table can be added to a booking from the dashboard for $20');
   const xl = await admPost2({ action: 'revise', ref: xref, plan: { ...longer, participants: 12 } });
   assert.ok(xl.s === 200 && xl.b.revision.totalCents === 50000 && xl.b.revision.diff.includes('Minimum spend top-up: none → $74.00'));
   ok('a revision that falls below $500 is topped up to the minimum, and says so');
@@ -390,7 +390,14 @@ try {
   x = await api({ ...base, plan: { ...base.plan, wax: false, addons: [] }, contact: { ...base.contact, parentName: 'Mia Tan' } }, { 'X-Forwarded-For': '10.0.6.1' });
   assert.equal(x.s, 200); const miaRef = x.b.ref, miaCode = /\?ref=([A-Z]+-[A-Z0-9]{4})/.exec(sent().at(-1).text)[1];
   const after = sent().at(-1).reply_markup.inline_keyboard.flat().find((b) => b.text.includes('After the party')).url;
-  assert.ok(decodeURIComponent(after).includes('a free squishy at any Tom & Stefanie store')); ok('the after-party message tells families about the thank-you reward');
+  assert.ok(after.length < 300, 'short button link');
+  { const g = await fetch(BASE + new URL(after).pathname + new URL(after).search), h = await g.text();
+    assert.ok(g.status === 200 && g.headers.get('cache-control') === 'no-store' && h.includes('you’ll get a FREE squishy too') && h.includes(miaCode) && h.includes(miaRef) && h.includes('Hii Mia!'));
+    assert.equal((await fetch(BASE + '/api/status?ref=' + miaRef + '&s=after&t=' + 'a'.repeat(32))).status, 400);
+    const wp = await p2.context().browser().newPage(); await wp.goto(BASE + new URL(after).pathname + new URL(after).search); await wp.fill('#child', 'Claudia');
+    const wa = new URL(await wp.getAttribute('#go', 'href')); assert.ok(wa.hostname === 'wa.me' && wa.searchParams.get('text').includes('Claudia’s special day') && wa.searchParams.get('text').includes('Claudia’s birthday party') && !wa.searchParams.get('text').includes('[['));
+    if (process.env.SHOT) { await wp.setViewportSize({ width: 390, height: 844 }); await wp.screenshot({ path: process.env.SHOT, fullPage: true }); } await wp.close(); }
+  ok('the after-party button opens a signed page that writes the WhatsApp message, with the child’s name filled in');
   x = await api({ ...base, plan: { ...base.plan, wax: false, addons: [] }, referral: { code: miaCode }, emailToken: issueVerified('sara@example.com'), contact: { ...base.contact, parentName: 'Sara Lim', email: 'sara@example.com', phone: '98887777' } }, { 'X-Forwarded-For': '10.0.6.2' });
   const friendRef = x.b.ref, fk = sent().at(-1).reply_markup.inline_keyboard.flat();
   const total = (await adm('test-dashboard-pass')).b.bookings.find((q) => q.ref === friendRef).totalCents;

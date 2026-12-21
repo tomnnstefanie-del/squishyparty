@@ -7,9 +7,9 @@ import { validateRequest } from '../lib/validate.js';
 import { priceRequest, ratesOf } from '../lib/pricing.js';
 import { CATALOGUE } from '../lib/catalogue.js';
 import { makeReferralCode, readReferralCode, samePerson } from '../lib/referral.js';
-import { buildMessage, afterPartyMessage, customerGreeting, sendTelegram, sendTelegramPhoto, sendTelegramDocument, whatsappLink } from '../lib/telegram.js';
+import { buildMessage, customerGreeting, sendTelegram, sendTelegramPhoto, sendTelegramDocument, whatsappLink } from '../lib/telegram.js';
 import { quotePdf, referralDiscount, storeGiftFor, friendSquishyFor, partyGiftFor } from '../lib/quote-pdf.js';
-import { partyGiftUntil } from '../lib/gift.js';
+import { partyGiftUntil, PARTY_GIFT_NAMES, FRIEND_GIFT_NAMES } from '../lib/gift.js';
 import { activityName } from '../lib/pricing.js';
 import { giftArm, giftDepositBy } from '../lib/gift.js';
 import { addonName } from '../lib/pricing.js';
@@ -60,7 +60,8 @@ export default async function handler(req, res) {
     const text = buildMessage({ ref, plan: data.plan, contact, price, clientTotalCents: data.clientTotalCents, referral: data.referral, shareCode, site, corporate: data.corporate, match });
     const buttonUrl = whatsappLink(contact.phone, customerGreeting({ ref, plan: data.plan, contact }));
     try {
-      const afterUrl = whatsappLink(contact.phone, afterPartyMessage({ ref, contact, shareCode, site }));
+      // The after-party message is long, so the button opens a page of ours (api/status.js) that writes it, not a huge wa.me link
+      const afterUrl = statsConfigured() ? statusLink(site, ref, 'after') : '';
       // With the dashboard connected, buttons record when we got back to them, confirmed, got paid, and each partner confirmed
       const statusUrls = statsConfigured() ? { contacted: statusLink(site, ref, 'contacted'), confirmed: statusLink(site, ref, 'confirmed'), paid: statusLink(site, ref, 'paid'),
         vendors: vendorsOf(price).slice(0, 10).map((v, i) => ({ name: v.name, url: statusLink(site, ref, 'v' + i) })) } : null;
@@ -82,7 +83,7 @@ export default async function handler(req, res) {
     const giftBy = gift ? giftDepositBy() : ''; // this request locks the gift in; the deposit is due within 30 days
     await recordRequest({ ref, plan: data.plan, price, contact, via, code: usedCode ? usedCode.code : '', shareCode, experienceName: activityName(data.plan), corporate: data.corporate,
       rates: ratesOf(data.plan), discountCents, friendSquishy, bookingFor: data.bookingFor, match, source: data.referral.source,
-      giftArm: giftArm(data.referral), gift, giftBy, outlet: data.referral.outlet, partyGift, partyItem: partyGift ? data.referral.partyItem : '' });
+      giftArm: giftArm(data.referral), gift, giftBy, outlet: data.referral.outlet, partyGift, partyItem: partyGift || friendSquishy ? data.referral.partyItem : '' });
 
     // Moodboard images follow the message. A failed photo doesn't undo the request, which has already reached you.
     for (let i = 0; i < data.images.length; i++) {
@@ -100,7 +101,7 @@ export default async function handler(req, res) {
         const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
           detailed: !!data.corporate?.detailed, experienceName: activityName(data.plan),
           contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site });
-        quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift };
+        quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift, freeItem: partyGift ? PARTY_GIFT_NAMES[data.referral.partyItem] : friendSquishy ? FRIEND_GIFT_NAMES[data.referral.partyItem] : '' };
         await sendTelegramDocument({ token, chatId, data: pdf, filename: quote.filename, caption: `${ref} · PDF quotation emailed to the customer${discountCents ? ' (includes $10 off)' : ''}`, apiBase: process.env.TELEGRAM_API_BASE || undefined });
       } catch (e) { console.error('[request] quotation copy failed', ref, e.message); }
     }
