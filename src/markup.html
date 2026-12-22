@@ -329,7 +329,7 @@
         <h2>Explore</h2>
         <a href="#plan-1">Build My Party</a>
         <a href="#explore" data-tab-link="tab-how">How It Works</a>
-        <a href="#plan-2">Party Packages</a>
+        <a href="#plan-1">Party Packages</a>
         <a href="#companies">Corporate Events</a>
       </nav>
       <nav aria-label="Support">
@@ -361,14 +361,13 @@
         <img class="brand-logo" src="img/logo.webp" alt="Confetti Club" width="609" height="240">
         <span class="brand-text"><span class="brand-by">Party planner</span></span>
       </a>
-      <p class="wiz-count" aria-live="polite"><span id="wiz-count">Step 1 of 4</span><b id="wiz-name">The basics</b></p>
+      <p class="wiz-count" aria-live="polite"><span id="wiz-count">Step 1 of 3</span><b id="wiz-name">Activity</b></p>
       <a class="wiz-exit" href="#top" data-home><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Save &amp; exit</span></a>
     </div>
     <div class="wrap"><ol class="stepper" id="stepper" aria-label="Planner steps">
-      <li><a href="#plan-1"><span class="sn">1</span><span class="sl">Basics</span></a></li>
-      <li><a href="#plan-2"><span class="sn">2</span><span class="sl">DIY activity</span></a></li>
-      <li><a href="#plan-3"><span class="sn">3</span><span class="sl">Add-ons</span></a></li>
-      <li><a href="#plan-4"><span class="sn">4</span><span class="sl">Request</span></a></li>
+      <li><a href="#plan-1"><span class="sn">1</span><span class="sl">Activity</span></a></li>
+      <li><a href="#plan-2"><span class="sn">2</span><span class="sl">Extras</span></a></li>
+      <li><a href="#plan-3"><span class="sn">3</span><span class="sl">Your details</span></a></li>
       <li class="ready-step"><a href="#plan-ready"><span class="sn">+</span><span class="sl">Get ready</span></a></li>
     </ol></div>
   </header>
@@ -376,39 +375,17 @@
   <div class="wrap wiz-body">
     <div class="wiz-main">
       <form id="party-form" aria-label="Plan your celebration" novalidate>
-        <!-- STEP 1 -->
-        <section class="wstep" id="wstep-1" aria-labelledby="ws1-h">
-          <p class="eyebrow">Step 1</p><h2 id="ws1-h" tabindex="-1">Tell us about the party.</h2>
-          <p class="wlead">Start with how many people will be taking part. It works the same for birthdays and company events.</p>
-          <div class="card-block">
-            <div class="grid2">
-              <div class="field"><label for="participants">Number of participants</label>
-                <div class="counter"><button type="button" data-step="participants" data-d="-1" aria-label="One fewer participant"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="participants" name="participants" type="number" inputmode="numeric" min="10" max="60" value="15" aria-describedby="participants-help"><button type="button" data-step="participants" data-d="1" aria-label="One more participant"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
-                <span class="hint" id="participants-help">Everyone taking part. Minimum 10, with a minimum spend of $500 per booking.</span></div>
-            </div>
-            <div class="warn" id="time-warn" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>The end time needs to be after the start time.</span></div>
-            <div class="warn" id="participants-warn" hidden><svg class="icon" aria-hidden="true"><use href="#i-hourglass"/></svg><span>For more than 60 participants, plan for 60 here and tell us the full number in your request.</span></div>
-          </div>
-          <details class="acc acc-card" open>
-            <summary>When &amp; where <span class="acc-meta" id="when-meta">Optional for now</span></summary>
-            <div class="acc-body">
-              <div class="grid2">
-                <label class="field">Preferred date<input name="date" id="date" type="date"></label>
-                <div class="field"><span id="time-label">Party time</span>
-                  <div class="time-range" role="group" aria-labelledby="time-label"><label><span class="vh">Start time</span><input name="time" id="time" type="time" value="14:00" aria-label="Start time"></label><span class="time-to" aria-hidden="true">to</span><label><span class="vh">End time</span><input name="end" id="end" type="time" value="16:00" aria-label="End time"></label></div>
-                  <span class="hint" id="time-hint">2 hours · Singapore time</span><span class="hint early-hint"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Our team arrives 15 minutes before your start time to set up.</span></div>
-                <label class="field full">Venue address<input name="venue" id="venue" autocomplete="street-address" maxlength="300" placeholder="e.g. Blk 123 Tampines St 11"></label>
-                <label class="field full"><span>Exact location <span class="opt-tag">(optional)</span></span><input name="spot" id="spot" maxlength="120" placeholder="e.g. Condo Clubhouse II, function room level 2"><span class="hint">So our team can find you on the day</span></label>
-                <label class="field">Postal code<input name="postal" id="postal" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digits"><span class="hint">Helps us plan travel to your venue</span></label>
-              </div>
-            </div>
-          </details>
-        </section>
 
-        <!-- STEP 2 -->
+        <!-- The plan’s date, time and venue: typed once in the request form, which writes them here -->
+        <div hidden><input name="date" id="date" type="date"><input name="time" id="time" type="time" value="14:00"><input name="end" id="end" type="time" value="16:00"><input name="venue" id="venue" maxlength="300"><input name="spot" id="spot" maxlength="120"><input name="postal" id="postal" maxlength="6"></div>
+
+        <!-- STEP 1: ACTIVITY (section id kept as wstep-2) -->
         <section class="wstep" id="wstep-2" aria-labelledby="ws2-h" hidden>
-          <p class="eyebrow">Step 2 · Required</p><h2 id="ws2-h" tabindex="-1">Choose their DIY activity.</h2>
-          <p class="wlead">Priced per person. A one-time travel &amp; set-up fee is added once: $150, or $300 for 50 or more participants. The minimum spend is $500, including this fee.</p>
+          <p class="eyebrow">Step 1</p><h2 id="ws2-h" tabindex="-1">Choose your activity.</h2>
+          <p class="wlead">See your price as you choose. It includes one-time travel &amp; set-up: $150, or $300 for 50 or more people. The minimum spend is $500, including this fee.</p>
+          <div class="pax-row"><div><label for="participants">How many people?</label><span class="hint" id="participants-help">Everyone taking part, from 10</span></div>
+            <div class="counter"><button type="button" data-step="participants" data-d="-1" aria-label="One fewer participant"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="participants" name="participants" type="number" inputmode="numeric" min="10" max="60" value="15" aria-describedby="participants-help"><button type="button" data-step="participants" data-d="1" aria-label="One more participant"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
+            <div class="warn" id="participants-warn" hidden><svg class="icon" aria-hidden="true"><use href="#i-hourglass"/></svg><span>For more than 60 participants, plan for 60 here and tell us the full number in your request.</span></div>
           <p class="sel-label" id="act-label">What would you like to make?</p>
           <div class="act-picker" role="radiogroup" aria-labelledby="act-label">
             <label class="act-tile"><input type="radio" name="activity" value="squishy"><b>Squishy only</b><span>Jelly, Crunchy or Duo</span></label>
@@ -479,15 +456,15 @@
           </div>
         </section>
 
-        <!-- STEP 3 -->
+        <!-- STEP 2: EXTRAS (section id kept as wstep-3) -->
         <section class="wstep" id="wstep-3" aria-labelledby="ws3-h" hidden>
-          <p class="eyebrow">Step 3 · Optional</p><h2 id="ws3-h" tabindex="-1">Complete your party.</h2>
+          <p class="eyebrow">Step 2 · Optional</p><h2 id="ws3-h" tabindex="-1">Want any extras?</h2>
           <p class="exclusive"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>Enjoy exclusive rates with our partner vendors, only when you book through Confetti Club.</p>
-          <p class="wlead">Nothing is added until you choose it. Our most popular add-ons are marked Suggested.</p>
+          <p class="wlead">Balloons, cakes and more from our partners. Skip this if you only want the activity; you can still add extras later.</p>
           <div class="tabs" data-tabs id="addon-tabs"></div>
         </section>
 
-        <!-- GET READY (after the 4 steps: not in the stepper) -->
+        <!-- GET READY (after the 3 steps) -->
         <section class="wstep" id="wstep-4" aria-labelledby="ws4-h" hidden>
           <p class="eyebrow">Next steps</p><h2 id="ws4-h" tabindex="-1">Get your party ready.</h2>
           <p class="wlead">Your to-do list, schedule and invitation, built from your plan. They update if you change anything.</p>
@@ -528,7 +505,7 @@
                   <div class="invite-inputs">
                     <label class="field">Birthday child’s first name<input id="child-name" maxlength="24" autocomplete="off"></label>
                     <label class="field">Turning<input id="child-age" type="number" inputmode="numeric" min="1" max="18"></label>                  </div>
-                  <p class="fine">Date, time and venue come from step 1. Nothing you type here is saved or sent.</p>
+                  <p class="fine">Date, time and venue come from your request. Nothing you type here is saved or sent.</p>
                   <details class="acc words-acc">
                     <summary>Change any wording <span class="acc-meta">e.g. “Squishy Party”</span></summary>
                     <div class="acc-body">
@@ -570,10 +547,10 @@
         </section>
       </form>
 
-      <!-- STEP 4: REQUEST (section id kept as wstep-5) -->
+      <!-- STEP 3: REQUEST (section id kept as wstep-5) -->
       <section class="wstep" id="wstep-5" aria-labelledby="ws5-h" hidden>
-        <p class="eyebrow">Step 4</p><h2 id="ws5-h" tabindex="-1">Request availability.</h2>
-        <p class="wlead">Tell us how to reach you. There’s nothing to pay now: we email your quotation straight away, then confirm availability on WhatsApp.</p>
+        <p class="eyebrow">Step 3</p><h2 id="ws5-h" tabindex="-1">Check your date.</h2>
+        <p class="wlead">Just a date, your name and your WhatsApp number. There’s nothing to pay now.</p>
         <details class="acc acc-card plan-review" open hidden>
           <summary>Your plan <span class="acc-meta" id="recap-total">$0.00</span></summary>
           <div class="acc-body">
@@ -586,16 +563,24 @@
         </details>
         <div class="form-panel" id="request-panel">
           <form id="booking-form" novalidate>
-            <div class="group-title"><span class="step-num">1</span><h3>Where it’s happening</h3><span class="prefill-note" id="prefill-note">Filled in from your plan. Edit anything.</span></div>
+            <div class="group-title"><span class="step-num">1</span><h3>When is it?</h3></div>
             <div class="grid2">
-              <label class="field">Party date<span class="req-star" aria-hidden="true">*</span><input name="reqDate" id="req-date" type="date" required></label>
-              <div class="field"><span id="req-time-label">Party time</span><div class="time-range" role="group" aria-labelledby="req-time-label"><label><span class="vh">Start time</span><input name="reqTime" id="req-time" type="time" aria-label="Start time" required></label><span class="time-to" aria-hidden="true">to</span><label><span class="vh">End time</span><input name="reqEnd" id="req-end" type="time" aria-label="End time" required></label></div></div>
-              <label class="field full"><span>Venue address <span class="opt-tag">(optional: no venue yet? We can help)</span></span><input name="address" id="req-address" autocomplete="street-address" maxlength="300"></label>
-              <label class="field full"><span>Exact location <span class="opt-tag">(optional)</span></span><input name="reqSpot" id="req-spot" maxlength="120" placeholder="e.g. Condo Clubhouse II, function room level 2"></label>
-              <label class="field"><span>Singapore postal code <span class="opt-tag">(optional)</span></span><input name="postalCode" id="req-postal" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+              <label class="field"><span>Party date<span class="req-star" aria-hidden="true">*</span></span><input name="reqDate" id="req-date" type="date" required></label>
+              <div class="field"><span id="req-time-label">Party time</span><div class="time-range" role="group" aria-labelledby="req-time-label"><label><span class="vh">Start time</span><input name="reqTime" id="req-time" type="time" aria-label="Start time" required></label><span class="time-to" aria-hidden="true">to</span><label><span class="vh">End time</span><input name="reqEnd" id="req-end" type="time" aria-label="End time" required></label></div><span class="hint" id="time-hint">2 hours · Singapore time</span><span class="hint early-hint"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Our team arrives 15 minutes before your start time to set up.</span></div>
             </div>
+            <div class="warn" id="time-warn" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>The end time needs to be after the start time.</span></div>
             <div class="group-title"><span class="step-num">2</span><h3>How we can reach you</h3></div>
             <div class="grid2">
+              <label class="field full"><span>Your name<span class="req-star" aria-hidden="true">*</span></span><input name="parentName" autocomplete="name" maxlength="100" required></label>
+              <div class="field full"><label for="req-phone">WhatsApp number<span class="req-star" aria-hidden="true">*</span></label>
+                <p class="wa-note"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>We’ll confirm your party on <b>WhatsApp</b>, so please use a number that has it.</span></p>
+                <div class="tel-row"><span class="tel-cc"><span class="tel-cc-face" id="tel-cc-face" aria-hidden="true">🇸🇬 +65</span><select name="phoneCountry" id="phone-country" aria-label="Country code" autocomplete="tel-country-code"></select></span><input name="phone" id="req-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="8123 4567" maxlength="20" required aria-describedby="phone-hint"></div>
+                <span class="hint" id="phone-hint">Singapore mobile numbers have 8 digits.</span></div>
+              <div class="field full" id="email-field">
+                <label for="req-email">Email address <span class="opt-tag">(optional)</span></label>
+                <input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-hint">
+                <p class="hint" id="email-hint">Add your email and we send your quotation straight away. Leave it blank and we’ll send it on WhatsApp.</p>
+              </div>
               <fieldset class="field full booking-for">
                 <legend>Who is this booking for?</legend>
                 <div class="bf-opts">
@@ -624,18 +609,13 @@
                   </div>
                 </div>
               </div>
-              <label class="field full">Your name<span class="req-star" aria-hidden="true">*</span><input name="parentName" autocomplete="name" maxlength="100" required></label>
-              <div class="field"><label for="req-phone">WhatsApp number<span class="req-star" aria-hidden="true">*</span></label>
-                <p class="wa-note"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>We’ll reach out on <b>WhatsApp</b> to confirm your party, so please use a number that has WhatsApp.</span></p>
-                <div class="tel-row"><span class="tel-cc"><span class="tel-cc-face" id="tel-cc-face" aria-hidden="true">🇸🇬 +65</span><select name="phoneCountry" id="phone-country" aria-label="Country code" autocomplete="tel-country-code"></select></span><input name="phone" id="req-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="8123 4567" maxlength="20" required aria-describedby="phone-hint"></div>
-                <span class="hint" id="phone-hint">Singapore mobile numbers have 8 digits.</span></div>
-              <div class="field full" id="email-field">
-                <label for="req-email">Email address <span class="opt-tag">(optional)</span></label>
-                <input name="email" id="req-email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-hint">
-                <p class="hint" id="email-hint">Add your email and we send your quotation straight away. Leave it blank and we’ll send it on WhatsApp.</p>
-              </div>
-              <label class="field full">Anything else we should know? <span class="hint">Optional: access, parking or setup details. Please share dietary needs with your coordinator directly.</span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
+              <details class="acc req-more full" id="req-more"><summary>Add your venue, a note or a referral code <span class="acc-meta">Optional</span></summary><div class="acc-body"><div class="grid2">
+              <label class="field full"><span>Venue address <span class="opt-tag">(optional: no venue yet? We can help)</span></span><input name="address" id="req-address" autocomplete="street-address" maxlength="300"></label>
+              <label class="field full"><span>Exact location <span class="opt-tag">(optional)</span></span><input name="reqSpot" id="req-spot" maxlength="120" placeholder="e.g. Condo Clubhouse II, function room level 2"></label>
+              <label class="field"><span>Singapore postal code <span class="opt-tag">(optional)</span></span><input name="postalCode" id="req-postal" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
               <label class="field"><span>Referral code <span class="opt-tag">(optional)</span></span><input name="referralCode" id="ref-code" maxlength="16" placeholder="e.g. MIA-K7Q2" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="hint" id="ref-hint">From a friend? New customers get $10 off their first hosted party.</span></label>
+              <label class="field full">Anything else we should know? <span class="hint">Optional: access, parking or setup details. Please share dietary needs with your coordinator directly.</span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
+              </div></div></details>
               <label class="field" id="sticker-field" hidden><span>Whose squishy did you see? <span class="opt-tag">(optional)</span></span><input name="stickerName" id="sticker-name" maxlength="40" autocomplete="off" placeholder="The name after “Made by” on the sticker"><span class="hint">Your $10 off is already added.</span></label>
             </div>
             <div class="bot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -678,10 +658,10 @@
       <div class="summary-photo"><img id="summary-img" alt="" width="1536" height="1024"><span class="summary-chip">One celebration, one quote</span></div>
       <div class="summary-body">
         <p class="eyebrow">Your celebration · SGD</p>
-        <h2 id="summary-h">Squishy <span id="summary-exp">Duo</span> celebration</h2>
+        <h2 id="summary-h"><span id="summary-exp">Squishy Duo</span> celebration</h2>
         <p class="summary-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><b id="summary-participants">15</b>&nbsp;participants</span><span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="summary-length">2 hours</span></span></p>
         <div class="total"><div><small>Estimated total</small><strong id="total-price">$0.00</strong><span class="ref-off" id="ref-off" hidden>$10 off your first party</span><span class="gift-pick" id="gift-pick" role="radiogroup" aria-label="Choose your free item" hidden><label><input type="radio" name="giftPick" value="jelly" checked> Jelly squishy</label><label><input type="radio" name="giftPick" value="clicker"> <span id="gift-pick-clicker">4-key NOMI clicker</span></label></span></div><div class="per-child"><strong id="per-child">$0.00</strong><small>per person</small></div></div>
-        <p class="summary-hint" id="summary-hint">Your estimate starts when you choose your DIY activity in step 2. Nothing is added until you choose it.</p>
+        <p class="summary-hint" id="summary-hint">Your estimate starts when you choose your activity. Nothing is added until you choose it.</p>
         <details class="sum-acc" id="sum-acc">
           <summary>See itemised breakdown <span class="acc-meta"><b id="squishy-count">30</b> <span id="squishy-unit">squishies</span> · <b id="partner-count">0</b> add-ons</span></summary>
           <dl class="breakdown" id="breakdown"></dl>

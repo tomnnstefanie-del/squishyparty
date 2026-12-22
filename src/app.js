@@ -1234,12 +1234,12 @@
     var food = s.selected.map(function(id){ return BYID[id]; }).filter(function(p){ return p.cat === 'food'; })[0];
     var dt = s.date ? new Date(s.date + 'T00:00').toLocaleDateString('en-SG', {weekday:'short', day:'numeric', month:'short'}) : '';
     var items = [
-      {id:'date', auto:true, done:!!s.date && s.timeOk, t:s.date ? 'Date set: ' + dt : 'Pick a date and time', sub:s.date ? (s.time ? range(s.time, 0, s.length) : '') : 'We need it to check our team’s availability', act:s.date ? null : ['Add a date', 1]},
-      {id:'venue', t:'Book your venue', sub:s.venue ? s.venue + '. Tick when it’s confirmed.' : 'Add the venue in step 1, then tick when it’s booked', act:s.venue ? null : ['Add venue', 1]},
-      {id:'cake', auto:!!cake, done:!!cake || !!S.done.cake, t:cake ? 'Cake chosen: ' + cake.vendor : 'Choose a cake', sub:cake ? cake.name + '. Size and flavour confirmed in your quote.' : 'Add one from our partner bakeries, or tick if you’re bringing your own', act:cake ? null : ['Browse cakes', 3, 'tab-a-cake']},
-      {id:'food', auto:!!food, done:!!food || !!S.done.food, t:food ? 'Food chosen' : 'Sort out party food', sub:food ? food.name : 'Add catering from our partners, or tick if you’re arranging it', act:food ? null : ['Browse food', 3, 'tab-a-food']},
+      {id:'date', auto:true, done:!!s.date && s.timeOk, t:s.date ? 'Date set: ' + dt : 'Pick a date and time', sub:s.date ? (s.time ? range(s.time, 0, s.length) : '') : 'We need it to check our team’s availability', act:s.date ? null : ['Add a date', 3]},
+      {id:'venue', t:'Book your venue', sub:s.venue ? s.venue + '. Tick when it’s confirmed.' : 'Add the venue to your request, then tick when it’s booked', act:s.venue ? null : ['Add venue', 3, 'req-more']},
+      {id:'cake', auto:!!cake, done:!!cake || !!S.done.cake, t:cake ? 'Cake chosen: ' + cake.vendor : 'Choose a cake', sub:cake ? cake.name + '. Size and flavour confirmed in your quote.' : 'Add one from our partner bakeries, or tick if you’re bringing your own', act:cake ? null : ['Browse cakes', 2, 'tab-a-cake']},
+      {id:'food', auto:!!food, done:!!food || !!S.done.food, t:food ? 'Food chosen' : 'Sort out party food', sub:food ? food.name : 'Add catering from our partners, or tick if you’re arranging it', act:food ? null : ['Browse food', 2, 'tab-a-food']},
       {id:'invite', t:'Send invitations', sub:'Pick a design and share it on WhatsApp with the ready-made caption', act:['Make invitation', 'ready', 'tab-p-inv']},
-      {id:'request', auto:true, done:!!S.requested, t:'Request availability', sub:'We email your quotation and confirm every partner', act:['Go to request', 4]},
+      {id:'request', auto:true, done:!!S.requested, t:'Request availability', sub:'We email your quotation and confirm every partner', act:['Go to request', 3]},
       {id:'tables', t:s.selected.indexOf('t-table') >= 0 ? 'Arrange chairs' : 'Arrange tables and chairs', sub:s.selected.indexOf('t-table') >= 0 ? 'We’re bringing one table. You just need seats for ' + s.participants : 'Your coordinator confirms how many for ' + s.participants + ' participants'},
       {id:'headcount', t:'Confirm the final headcount', sub:'About ' + s.participants + ' participants so far'},
       {id:'diet', t:'Share dietary needs', sub:'Tell your coordinator once you’ve requested availability'}
@@ -1393,6 +1393,7 @@
     put('mobile-caption', shown ? s.participants + ' participants · ' + actShort(s) + ' · ' + s.selected.length + ' add-on' + (s.selected.length === 1 ? '' : 's') : 'Your estimate starts at step 2');
     if (off) struck('mobile-price'); else put('mobile-price', shown ? money(T.total) + (T.pending.length ? '+' : '') : s.participants + ' participants');
     $('mobile-price').classList.toggle('muted-price', !shown);
+    nextLabel();
     if (announce) put('live', (msg ? msg + ' ' : '') + 'Estimated total ' + money(T.total) + (T.pending.length ? ' plus items pending price' : '') + '.');
   }
 
@@ -1408,7 +1409,7 @@
     S.length = ok ? b - a : 120; S.timeOk = ok || a == null || b == null;
     $('time-warn').hidden = S.timeOk; var ei = $('end'); if (S.timeOk) ei.removeAttribute('aria-invalid'); else ei.setAttribute('aria-invalid','true');
     put('time-hint', ok ? lengthLabel(S.length) + ' · Singapore time' : 'Singapore time');
-    put('when-meta', S.date || S.venue || ok ? [S.date ? new Date(S.date + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'short'}) : '', ok ? clock(S.time, 0) + '–' + clock(S.time, S.length) : ''].filter(Boolean).join(' · ') || 'Optional for now' : 'Optional for now'); S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
+    S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
     S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 4); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
   }
   form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie' || e.target.id === 'table-rent') return; readForm(); render(false); });
@@ -1488,7 +1489,7 @@
     }
     return saved;
   })();
-  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; if (/^CONFETTI-/.test(REF.code)) $('ref-banner').querySelector('span').textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Your code is already filled in.'; }
+  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; $('req-more').open = true; if (/^CONFETTI-/.test(REF.code)) $('ref-banner').querySelector('span').textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Your code is already filled in.'; }
   // Store QR gift: the reveal at the top of the page and a reminder banner in the planner
   if (REF.gift) {
     var GB = REF.gift === 'B';
@@ -1558,7 +1559,7 @@
   buildInvite();
   buildTimeline();
   document.addEventListener('change', function(e){ var id = e.target.dataset && e.target.dataset.todo; if (id) { S.done[id] = e.target.checked; render(false); } });
-  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.todo-act'); if (!b) return; go('#plan-' + b.dataset.go); if (b.dataset.tab) { var t = $(b.dataset.tab); if (t) selectTab(t, false); } });
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.todo-act'); if (!b) return; go('#plan-' + b.dataset.go); if (b.dataset.tab) { var t = $(b.dataset.tab); if (t && t.tagName === 'DETAILS') { t.open = true; t.scrollIntoView({block:'center'}); } else if (t) selectTab(t, false); } });
   readForm();
   render(false);
 
@@ -1579,9 +1580,10 @@
   document.querySelectorAll('[data-bakery-logos]').forEach(function(h){ BAKERIES.forEach(function(v){ h.appendChild(logoEl(v)); }); });
 
   /* ================= VIEWS + WIZARD (hash routing keeps Back working) ================= */
-  // Four planner steps, then a "Get ready" view (to-do list, schedule, invitation) that sits outside the stepper.
-  // View 5 is that page; its route is #plan-ready. Section ids: step 4 (Request) is #wstep-5, Get ready is #wstep-4.
-  var STEPS = ['The basics','DIY activity','Add-ons','Request','Get ready'], SECTION = [null, 'wstep-1', 'wstep-2', 'wstep-3', 'wstep-5', 'wstep-4'], LAST = 4, READY = 5, cur = 1, reached = 1;
+  // Three planner steps (owner, 23 Dec 2026: fewer steps, nothing asked twice), then a "Get ready" view (to-do list,
+  // schedule, invitation). View 4 is that page; its route is #plan-ready. The section ids are older than the steps:
+  // Activity is #wstep-2, Extras #wstep-3, Your details #wstep-5, Get ready #wstep-4.
+  var STEPS = ['Activity','Extras','Your details','Get ready'], SECTION = [null, 'wstep-2', 'wstep-3', 'wstep-5', 'wstep-4'], LAST = 3, READY = 4, cur = 1, reached = 1;
   function route(k){ return k === READY ? '#plan-ready' : '#plan-' + k; }
   var homeV = $('view-home'), planV = $('view-plan');
   /* Navigation is driven by JS state, not the URL, so it also works inside sandboxed
@@ -1596,13 +1598,13 @@
   function showStep(k, focus){
     // Get ready opens once the planner has reached Request (or a request was sent); otherwise steps unlock one at a time.
     k = k === READY && (reached >= LAST || S.requested) ? READY : Math.max(1, Math.min(LAST, k, reached + 1)); reached = Math.max(reached, Math.min(k, LAST));
-    // Under the $500 minimum spend: stay on the DIY activity step until they've picked a way past it.
-    var held = k > 2 && belowMin(S) && !toppedUp(S) && !(k === READY && S.requested); if (held) k = 2;
+    // Under the $500 minimum spend: stay on the activity step until they've picked a way past it.
+    var held = k > 1 && belowMin(S) && !toppedUp(S) && !(k === READY && S.requested); if (held) k = 1;
     if (planV.hidden && !S.openedOnce) { S.openedOnce = true; track('planner_opened'); }
     if (k !== cur || planV.hidden) track('step_viewed', {step:k, step_name:STEPS[k - 1]});
     cur = k;
-    if (k >= 2 && !S.started) { S.started = true; render(false); }
-    homeV.hidden = true; planV.hidden = false; document.body.classList.add('planning'); document.body.classList.toggle('ready-view', k === READY); document.body.classList.toggle('early-step', k <= 2); // Basics and DIY activity: just the step, no estimate box
+    if (!S.started) { S.started = true; render(false); }
+    homeV.hidden = true; planV.hidden = false; document.body.classList.add('planning'); document.body.classList.toggle('ready-view', k === READY); document.body.classList.toggle('early-step', k === 1); // Activity: just the step (it shows its own total), no estimate box
     for (var i = 1; i <= READY; i++) $(SECTION[i]).hidden = i !== k;
     $('stepper').querySelectorAll('li').forEach(function(li, i){
       if (i + 1 === READY) li.className = 'ready-step ' + (k === READY ? 'current' : reached >= LAST || S.requested ? 'open' : 'locked');
@@ -1611,12 +1613,16 @@
     put('wiz-count', k === READY ? 'Next steps' : 'Step ' + k + ' of ' + LAST); put('wiz-name', STEPS[k - 1]);
     $('wiz-back').lastChild.textContent = k === 1 ? 'Home' : k === READY ? 'Back to request' : 'Back';
     var nx = $('wiz-next'), nm = $('wiz-next-m');
-    nx.hidden = k >= LAST; nx.firstChild.textContent = k < LAST ? 'Next: ' + STEPS[k] + ' ' : '';
-    nm.textContent = k < LAST ? 'Next' : 'Send request'; nm.hidden = k === READY || (k === LAST && !!S.requested);
+    nx.hidden = k >= LAST; nm.textContent = 'Send request'; nextLabel(); nm.hidden = k === READY || (k === LAST && !!S.requested);
     $('wiz-again').hidden = !(k === LAST && S.requested);
     window.scrollTo(0, 0);
-    var h = $(k === READY ? 'ws4-h' : k === LAST ? 'ws5-h' : 'ws' + k + '-h'); if (h && focus) h.focus({preventScroll:true});
+    var h = $(k === READY ? 'ws4-h' : k === LAST ? 'ws5-h' : 'ws' + (k + 1) + '-h'); if (h && focus) h.focus({preventScroll:true});
     if (held) { track('min_spend_shown', {participants:S.participants, activity:S.activity}); $('min-warn').scrollIntoView({block:'center'}); $($('min-more').hidden ? 'min-fix' : 'min-more').focus({preventScroll:true}); }
+  }
+  /** Step 2 is optional: the button says so until something from a partner is chosen. */
+  function nextLabel(){
+    if (!STEPS || cur >= LAST) return; var skip = cur === 2 && !S.selected.some(function(id){ return BYID[id].vendor !== 'Tom & Stefanie'; });
+    $('wiz-next').firstChild.textContent = skip ? 'Skip extras ' : 'Next: ' + STEPS[cur] + ' '; $('wiz-next-m').textContent = skip ? 'Skip' : 'Next';
   }
   function go(target, push){
     var m = /^#?plan-([1-4]|ready)$/.exec(target || '');
@@ -1650,7 +1656,7 @@
   // Sandboxed previews block real form submission, so the button runs validation directly.
   bf.addEventListener('submit', function(e){ e.preventDefault(); sendRequest(); });
   $('booking-submit').addEventListener('click', function(e){ e.preventDefault(); sendRequest(); });
-  // Request fields in step 4 write back to the plan, so the plan stays the single source of truth.
+  // The request’s date, time and venue write back to the plan, so the plan stays the single source of truth.
   [['req-date','date'], ['req-time','time'], ['req-end','end'], ['req-address','venue'], ['req-spot','spot'], ['req-postal','postal']].forEach(function(p){
     $(p[0]).addEventListener('input', function(e){ $(p[1]).value = e.target.value; if (p[1] === 'time') autoEnd(); readForm(); render(false); });
   });
@@ -1779,7 +1785,7 @@
     sync(false);
   })();
   function sendRequest(){
-    if (belowMin(S) && !toppedUp(S)) { go(route(2)); return; } // the step explains the $500 minimum
+    if (belowMin(S) && !toppedUp(S)) { go(route(1)); return; } // the step explains the $500 minimum
     bf.querySelectorAll('.err-msg').forEach(function(m){ m.remove(); });
     var bad = [];
     function flag(i, msg){ bad.push(i); if (i.type === 'checkbox') return; i.setAttribute('aria-invalid','true'); var m = el('span','err-msg', msg); m.id = i.name + '-err'; i.setAttribute('aria-describedby', m.id); i.insertAdjacentElement('afterend', m); }
@@ -1829,11 +1835,11 @@
     function fail(msg){ track('request_failed', {reason:msg.slice(0, 60)}); btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'Send my request'; err.hidden = false; err.textContent = msg + ' Your request has not been sent.'; err.focus(); }
   }
   document.querySelectorAll('[data-ready]').forEach(function(b){ b.addEventListener('click', function(){ goReady(b.dataset.ready); }); });
-  // Another request: back to step 1 with this plan and the contact details kept, so only what's different needs changing
+  // Another request: the same plan and contact details are kept, so only what's different needs changing
   document.querySelectorAll('.plan-again').forEach(function(b){ b.addEventListener('click', function(){
     S.requested = false; $('sent-card').hidden = true; $('request-panel').hidden = false; document.body.classList.remove('req-sent');
     var sb = $('booking-submit'); sb.disabled = false; sb.removeAttribute('aria-busy'); sb.textContent = 'Send my request';
-    track('plan_again', {}); go(route(1)); render(false);
+    track('plan_again', {}); go(route(LAST)); render(false);
   }); });
 
 

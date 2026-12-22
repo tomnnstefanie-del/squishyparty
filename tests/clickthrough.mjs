@@ -22,21 +22,19 @@ async function run(label, width, setup){
   ok('reviews: swipeable catalogue of 2 Google reviews; no Instagram section', await vis('#reviews') && (await f.locator('#rv-grid .rv-card').count())===2 && !(await vis('#rv-empty')) && await f.evaluate(()=>getComputedStyle(document.getElementById('rv-grid')).overflowX==='auto') && (await f.locator('#reel').count())===0 && !(await f.content()).includes('From our Instagram'));
   ok('footer: Explore and Support links, one partners link, no vendor names', await f.evaluate(()=>{ const ft=document.querySelector('#view-home footer'); return ft.querySelectorAll('.foot-nav a').length===8 && ft.querySelectorAll('.foot-partners a').length===1 && !/Bloom|PartyPainters|Butter Studio/.test(ft.textContent) && [...ft.querySelectorAll('a')].every(a=>{ const h=a.getAttribute('href'); return h==='#top' || h==='stores.html' || /^#plan-[1-4]$/.test(h) || !!document.getElementById(h.slice(1)); }); }));
   ok('timeline has 3 steps and partner cards', await f.evaluate(()=>document.querySelectorAll('#how-tl .tl-step').length===3 && document.querySelectorAll('.tl-vcard').length>0));
-  await f.click(width>640 ? '.hero-actions a.btn-primary' : '.mobile-cta a'); ok('Build my party', await vis('#wstep-1'));
+  await f.click(width>640 ? '.hero-actions a.btn-primary' : '.mobile-cta a'); ok('Build my party opens on the activity, with a price already showing', await vis('#wstep-2') && (await txt('#exp-total'))==='$795.00');
   const c0=+(await f.inputValue('#participants')); await f.click('[data-step=participants][data-d="1"]'); ok('participants +', +(await f.inputValue('#participants'))===c0+1);
   await f.click('[data-step=participants][data-d="-1"]');
   await f.fill('#participants','4'); await f.dispatchEvent('#participants','change'); ok('participants cannot go below 10', +(await f.inputValue('#participants'))===10);
   for (let i=0;i<3;i++) await f.click('[data-step=participants][data-d="-1"]'); ok('the minus button stops at 10', +(await f.inputValue('#participants'))===10);
   await f.fill('#participants','15'); await f.dispatchEvent('#participants','change');
-  await f.click('#wstep-1 details summary'); ok('when & where dropdown closes', !(await f.evaluate(()=>document.querySelector('#wstep-1 details').open))); await f.click('#wstep-1 details summary');
   const next = width>900 ? '#wiz-next' : '#wiz-next-m';
-  await f.click(next); ok('Next -> step 2', await vis('#wstep-2'));
   await f.click('.exp-tile:has(input[value=jelly])'); ok('pick Jelly', (await txt('#exp-title'))==='Jelly');
   await f.click('.exp-tile:has(input[value=both])'); ok('pick Duo', (await txt('#exp-title')).startsWith('Duo'));
   // $500 minimum spend: held on step 2 until there are enough people
   await f.click('.act-tile:has(input[value=clicker])'); ok('clicker sizes are 4, 5, 6, 8 and 9 keys', (await f.evaluate(()=>[...document.querySelectorAll('[name=clicker]')].map(e=>e.value).join()))==='4,5,6,8,9');
   ok('15 people on 4 keys is under $500: the note says 27 are needed', await vis('#min-warn') && (await txt('#min-warn-text'))==='Minimum $500 needed' && /27 participants/.test(await txt('#min-fix-t')) && !(await vis('#tier-note')));
-  await f.click(next); ok('under the minimum, Next stays on step 2', await vis('#wstep-2') && !(await vis('#wstep-3')));
+  await f.click(next); ok('under the minimum, Next stays on the activity step', await vis('#wstep-2') && !(await vis('#wstep-3')));
   await f.click('#min-fix'); ok('one tap changes to 27 people ($501)', (await f.inputValue('#participants'))==='27' && (await txt('#exp-total'))==='$501.00' && !(await vis('#min-warn')) && await vis('#tier-note'));
   const people=n=>f.evaluate(n=>{ const i=document.getElementById('participants'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); }, String(n));
   await f.click('.act-tile:has(input[value=squishy])'); await f.click('.exp-tile:has(input[value=jelly])'); await people(10);
@@ -52,7 +50,7 @@ async function run(label, width, setup){
   const num=async()=>parseFloat((await txt('#total-price')).replace(/[^0-9.]/g,'')), t0=await num();
   await f.click('label[for=table-rent]'); ok('table rental adds $20, one table only', await num()===t0+20 && !(await f.evaluate(()=>document.querySelector('[name=tables]'))));
   await f.click('label[for=table-rent]'); ok('table rental can be removed', await num()===t0);
-  await f.click(next); ok('Next -> step 3', await vis('#wstep-3'));
+  await f.click(next); ok('Next -> extras, which can be skipped', await vis('#wstep-3') && (await txt(next)).startsWith('Skip'));
   ok('step 3 opens on the add-on tabs (no plan-so-far box)', !(await f.evaluate(()=>!!document.querySelector('.rec-acc'))) && await vis('#addon-tabs'));
   await f.click('#tab-a-styling'); ok('add-on tab Styling', await vis('#panel-a-styling'));
   const before=await txt('#total-price'); await f.click('#panel-a-styling .store'); await p.waitForTimeout(400); ok('vendor menu opens', await vis('.ss-panel'));
@@ -66,14 +64,14 @@ async function run(label, width, setup){
   await f.click('#ss-opt-x'); ok('item details close', !(await vis('#ss-opt')));
   await f.click('.ss-foot .btn'); await p.waitForTimeout(400); ok('Done closes menu', !(await vis('.ss-panel')));
   ok('suggested add-ons are marked on the vendor cards', await f.evaluate(()=>[...document.querySelectorAll('.store-sug')].some(e=>!e.hidden)));
-  await f.click(next); ok('Next -> step 4 (Request, straight to the form)', await vis('#wstep-5') && !(await vis('.plan-review')));
+  await f.click(next); ok('Next -> your details; venue, note and code are tucked away', await vis('#wstep-5') && !(await vis('.plan-review')) && !(await f.evaluate(()=>document.getElementById('req-more').open)));
   await f.click('#ready-early'); ok('head-start link -> Get ready', await vis('#wstep-4'));
   await f.click('#wiz-back'); await f.click('#stepper li.ready-step a'); ok('stepper "Get ready" -> Get ready', await vis('#wstep-4'));
   for (const t of ['sched','inv','check']) { await f.click('#tab-p-'+t); ok('get-ready tab '+t, await vis('#panel-p-'+t)); }
   await f.click('#tab-p-check'); const tc0=await txt('#todo-count'); await f.click('#todo-list .todo-check >> nth=0'); ok('to-do tick counts', (await txt('#todo-count'))!==tc0);
   await f.click('.todo-act >> nth=0'); ok('to-do action button navigates', true);
   await f.evaluate(()=>{}); 
-  const goReady = async()=>{ if (await vis('#wstep-4')) return; await f.click('#stepper li:nth-child(4) a'); await f.click('#ready-early'); };
+  const goReady = async()=>{ if (await vis('#wstep-4')) return; await f.click('#stepper li:nth-child(3) a'); await f.click('#ready-early'); };
   await goReady(); await f.click('#tab-p-inv'); await f.fill('#child-name','Mia'); await p.waitForTimeout(300); ok('caption uses name', (await f.inputValue('#inv-caption')).includes('Mia’s'));
   ok('no RSVP field on the invitation', !(await f.evaluate(()=>!!document.getElementById('inv-rsvp'))));
   ok('3 invitation designs: Disco Bow, Confetti Letters, Glitter Glam', await f.evaluate(()=>document.querySelectorAll('[data-tpl]').length===3 && ['disco','confetti','glitter'].every(t=>!!document.querySelector('[data-tpl='+t+']'))));
@@ -90,15 +88,16 @@ async function run(label, width, setup){
   await f.click('#copy-caption'); await p.waitForTimeout(200); ok('copy caption responds', (await txt('#copy-status')).length>0);
   await f.click('#inv-download'); await p.waitForTimeout(400); ok('save image responds', (await txt('#copy-status')).length>0);
   await f.click('#wiz-back'); ok('Back from Get ready -> Request', await vis('#wstep-5'));
+  await f.evaluate(()=>{ document.getElementById('req-more').open=true; });
   await f.fill('#ref-code','nope'); ok('referral code field checks the format', (await txt('#ref-hint')).startsWith('Codes look like')); await f.fill('#ref-code','MIA-K7Q2'); ok('a well-formed code is accepted', (await txt('#ref-hint')).startsWith('Thanks'));
   await f.click('#booking-submit'); ok('submit shows validation', (await txt('#booking-error')).startsWith('Please check'));
-  await f.click('#stepper li:nth-child(1) a'); await f.fill('#date','2026-12-12'); await f.click('#stepper li:nth-child(4) a');
+  const soon=new Date(Date.now()+40*864e5).toISOString().slice(0,10); await f.fill('#req-date',soon); ok('the date is asked once and reaches the plan', (await f.inputValue('#date'))===soon);
   await f.fill('[name=address]','1 Example Road'); await f.fill('[name=postalCode]','123456'); await f.fill('[name=parentName]','Test Parent'); await f.fill('[name=email]','parent@example.com'); await f.fill('[name=phone]','8123 4567');
   await f.click(width>900 ? '#booking-submit' : '#wiz-next-m'); ok('valid request -> honest offline message', (await txt('#booking-error')).startsWith('This is an offline'));
-  await f.click('#wiz-back'); ok('Back -> step 3', await vis('#wstep-3'));
-  await f.click('#stepper li:nth-child(2) a'); ok('stepper link -> step 2', await vis('#wstep-2'));
+  await f.click('#wiz-back'); ok('Back -> extras', await vis('#wstep-3'));
+  await f.click('#stepper li:nth-child(1) a'); ok('stepper link -> activity', await vis('#wstep-2'));
   await f.click('.wiz-exit'); ok('Save & exit -> home', await vis('#view-home .hero'));
-  await f.click('.header-cta').catch(()=>{}); if (width>640) ok('header CTA reopens planner (keeps progress)', await vis('#wstep-1') && (await txt('#total-price'))!=='$0.00');
+  await f.click('.header-cta').catch(()=>{}); if (width>640) ok('header CTA reopens planner (keeps progress)', await vis('#wstep-2') && (await txt('#total-price'))!=='$0.00');
   const fails=res.filter(r=>r.startsWith('✗')); failed += fails.length + errs.length;
   console.log(`\n${label}: ${res.length-fails.length}/${res.length} passed`, fails.length? '\n'+fails.join('\n'):'', errs.length? '\nerrors: '+errs.join('; '):'');
 }
@@ -112,7 +111,7 @@ part('file') && run('Opened as a file, desktop', 1280, async p=>{ await p.goto('
 if (part('extras')) {
 // browser back button when opened as a file
 const p=await b.newPage(); await p.goto('file://'+file); await p.click('.hero-actions a.btn-primary'); await p.click('#wiz-next'); await p.goBack(); await p.waitForTimeout(300);
-console.log('\nBrowser Back from step 2 ->', await p.evaluate(()=>!document.getElementById('wstep-1').hidden ? 'step 1 ✓' : 'wrong'));
+console.log('\nBrowser Back from step 2 ->', await p.evaluate(()=>!document.getElementById('wstep-2').hidden ? 'step 1 ✓' : 'wrong'));
 const jobs = []; // the checks below don't depend on each other, so they run together
 // Store QR gift test: a phone that scanned the poster keeps its gift; A takes $10 off, B adds a free squishy line
 jobs.push(...['A', 'B'].map(async (g) => {
@@ -120,7 +119,7 @@ jobs.push(...['A', 'B'].map(async (g) => {
   await q.addInitScript(v=>{ try { localStorage.setItem('cc-gift', v); } catch (e) {} }, g);
   await q.goto('file://'+file+'?src=store&o=wcc'); await q.waitForTimeout(300);
   const h = await q.evaluate(()=>!document.getElementById('store-gift').hidden && document.getElementById('gift-h').textContent);
-  await q.click('#store-gift a.btn-primary'); await q.click('#wiz-next'); await q.waitForTimeout(200);
+  await q.click('#store-gift a.btn-primary'); await q.waitForTimeout(200);
   const total = await q.evaluate(()=>document.getElementById('total-price').textContent), bd = await q.evaluate(()=>document.getElementById('breakdown').textContent);
   const okG = g === 'A' ? h === 'You got $10 off your first party!' && /was/.test(await q.evaluate(()=>document.getElementById('total-price').innerHTML)) && !/birthday child/.test(bd)
     : h === 'You got a free jelly squishy for the birthday child!' && /Jelly squishy for the birthday child \(worth \$18\)Free/.test(bd) && !/was/.test(await q.evaluate(()=>document.getElementById('total-price').innerHTML));

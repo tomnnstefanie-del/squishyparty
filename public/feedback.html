@@ -2419,6 +2419,17 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .mk-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff}
 .mk-list div{display:grid;gap:2px;min-width:0}
 .mk-url{overflow-wrap:anywhere}
+/* v60: three steps */
+.stepper{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pax-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 6px;padding:16px;border:1px solid var(--line-2);border-radius:var(--r-md,18px);background:#fff}
+.pax-row label{display:block;font-weight:700;font-size:1.0625rem}
+.pax-row .counter input{width:76px;min-height:50px;padding:8px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-weight:700}
+.req-more{margin:0}
+.req-more .grid2{padding-top:6px}
+.pax-row{margin-bottom:26px}
+.req-more{grid-column:1/-1}
+#wiz-next-m{white-space:nowrap}
+@media (max-width:640px){.pax-row{flex-wrap:nowrap;padding:14px;gap:8px}.pax-row .counter{gap:6px}.pax-row .counter input{width:56px}}
 </style>
 </head>
 <body>
@@ -2540,7 +2551,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
         <h2>Explore</h2>
         <a href="./#plan-1">Build My Party</a>
         <a href="./#tab-how">How It Works</a>
-        <a href="./#plan-2">Party Packages</a>
+        <a href="./#plan-1">Party Packages</a>
         <a href="./#companies">Corporate Events</a>
       </nav>
       <nav aria-label="Support">
