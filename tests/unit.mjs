@@ -144,7 +144,7 @@ t('friend’s code: a free jelly squishy (no $10 off), not their own, first part
   const buf = quotePdf({ ref: 'SP-261107-AB12', issued: new Date('2026-11-07T10:00:00+08:00'), plan: v.plan, contact: v.contact, price, bookingFor: 'family', discountCents: 0, friendSquishy: true, site: 'https://example.sg' });
   const pdf = [...buf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map((m) => { try { return nodeZlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { return ''; } }).join('');
   assert.ok(pdf.includes('a free Jelly squishy for the birthday child') && !pdf.includes('$10 off'));
-  const g = dateOK(); g.referral = { code: 'MIA-K7Q2', partyItem: 'clicker' }; g.plan.activity = 'squishy'; g.plan.clicker = 0; assert.equal(validateRequest(g).referral.partyItem, 'jelly'); // follows the activity
+  const g = dateOK(); g.referral = { code: 'MIA-K7Q2', partyItem: 'clicker' }; g.plan.activity = 'squishy'; g.plan.clicker = 0; assert.equal(validateRequest(g).referral.partyItem, 'clicker'); // their choice, whatever the activity
   g.plan.activity = 'both'; g.plan.clicker = 6; assert.equal(validateRequest(g).referral.partyItem, 'clicker');
   assert.equal(referralDiscount({ code }, readReferralCode, samePerson, 'Mia Lee'), 0); // same first name: the team checks
   assert.equal(referralDiscount({ code, returning: true }, readReferralCode, samePerson, 'Sarah Lim'), 0);
@@ -342,15 +342,15 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     assert.equal(priceRequest(pl(50)).squishyCents, 50 * 2300 + 30000); // $1,450
     assert.equal(priceRequest(pl(50), { LOGISTICS: 15000 }).squishy.at(-1).cents, 30000); // an older locked quote still gets the 50+ fee
   });
-  t('NOMI clickers: clicker only, squishy + clicker, and the launch-party gift follows the activity', () => {
+  t('NOMI clickers: clicker only, squishy + clicker, and the launch-party gift is their choice', () => {
     const cl = priceRequest({ participants: 15, activity: 'clicker', experience: 'both', wax: false, clicker: 5, addons: [] });
     assert.equal(cl.squishyCents, 15 * 1600 + 15000); // no squishy or capsule lines
     assert.ok(cl.squishy.every((l) => !/Squishy DIY|capsule/.test(l.label)));
     const both = priceRequest({ participants: 15, activity: 'both', experience: 'both', wax: false, clicker: 4, addons: [] });
     assert.equal(both.squishyCents, 15 * 2800 + 15 * 200 + 15 * 1300 + 15000); // Duo $28 + capsule + 4-key clicker + set-up = $795
     const g = (activity, partyItem, clicker = 4) => { const b = dateOK(); b.plan = { ...b.plan, participants: 30, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
-    assert.equal(g('squishy', 'clicker').referral.partyItem, 'jelly'); // squishy only: always a Jelly squishy
-    assert.equal(g('clicker', 'jelly').referral.partyItem, 'clicker'); // clicker only: always a clicker
+    assert.equal(g('squishy', 'clicker').referral.partyItem, 'clicker'); // their choice, whatever the activity
+    assert.equal(g('clicker', 'jelly').referral.partyItem, 'jelly'); assert.equal(g('squishy', 'nope').referral.partyItem, 'jelly');
     assert.equal(g('both', 'clicker').referral.partyItem, 'clicker'); // both: their choice
     assert.equal(g('both', 'jelly').referral.partyItem, 'jelly');
     assert.equal(g('squishy', '').plan.clicker, 0);
@@ -383,7 +383,7 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
   t('launch-party gift in the Telegram message', () => {
     const g = (activity, partyItem, clicker) => { const b = dateOK(); b.plan = { ...b.plan, participants: 30, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
     const v = g('clicker', 'clicker', 4), m = buildMessage({ ref: 'SP-9', plan: v.plan, contact: v.contact, price: priceRequest(v.plan), clientTotalCents: null, referral: v.referral, shareCode: 'X-AB23', site: 'https://example.sg' });
-    assert.match(m, /1 free 3-key NOMI clicker/); assert.match(m, /NOMI clicker keychains: 4-key base/);
+    assert.match(m, /1 free 4-key NOMI clicker/); assert.match(m, /NOMI clicker keychains: 4-key base/);
   });
   t('launch-party QR (/gift): free jelly squishy for 2 months from the first scan, then ended', () => {
     const { readReferralCode, samePerson } = Ref;

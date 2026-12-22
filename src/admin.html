@@ -632,7 +632,8 @@ __FOOTER__
         if (b.occasion || b.yearly) chips.appendChild(el('span', 'tb-chip', (OCCN[b.occasion] || 'Company event') + (b.yearly ? ' · yearly' : '')));
         if ((b.returning || []).length) chips.appendChild(el('span', 'tb-chip', '🔁 Returning'));
         if (b.selfReferral) chips.appendChild(el('span', 'tb-chip proc', '⛔ Own referral code'));
-        if (b.partyGift) chips.appendChild(el('span', 'tb-chip', '🎁 Launch party gift: ' + ({jelly:'Jelly squishy', clicker:'3-key NOMI clicker'}[b.partyItem] || 'Jelly squishy')));
+        if (b.friendSquishy) chips.appendChild(el('span', 'tb-chip', '🎁 Friend’s gift: ' + ({jelly:'Jelly squishy', clicker:'4-key NOMI clicker'}[b.partyItem] || 'Jelly squishy')));
+        if (b.partyGift) chips.appendChild(el('span', 'tb-chip', '🎁 Launch party gift: ' + ({jelly:'Jelly squishy', clicker:'4-key NOMI clicker'}[b.partyItem] || 'Jelly squishy')));
         b.vendors.forEach(function(v){ chips.appendChild(el('span', 'tb-chip ' + (v.ok ? 'ok' : 'wait'), (v.ok ? '✓ ' : '… ') + v.name)); });
         c.appendChild(chips);
       }
