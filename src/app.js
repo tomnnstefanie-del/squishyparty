@@ -32,10 +32,10 @@
   function hasSq(s){ return s.activity !== 'clicker'; }
   function actShort(s){ return s.activity === 'clicker' ? 'NOMI clickers' : s.activity === 'both' ? EXP[s.experience].short + ' + clickers' : EXP[s.experience].short; }
   function actName(s){ return s.activity === 'clicker' ? 'NOMI clicker keychains' : s.activity === 'both' ? EXP[s.experience].name + ' + NOMI clickers' : EXP[s.experience].name; }
-  // Launch-party QR gift (/gift) and a friend's referral: the family chooses a Jelly squishy or a 4-key NOMI clicker,
+  // Launch-party QR gift (/gift) and a friend's referral: the family chooses a Jelly squishy or a NOMI clicker,
   // whatever activity they book (owner, 22 Dec 2026). We bring it to their party.
-  var GIFT_NAMES = { jelly:'Jelly squishy', clicker:'4-key NOMI clicker' };
-  var FRIEND_GIFT = { jelly:'Jelly squishy (worth $18)', clicker:'4-key NOMI clicker' };
+  // The free clicker is the size they chose (owner, 23 Dec 2026); 4 keys with squishies only. Same as giftItemName in lib/gift.js
+  function giftName(item, s){ return item === 'clicker' ? (s.clicker || 4) + '-key NOMI clicker' : 'Jelly squishy'; }
   function giftOpts(){ return ['jelly','clicker']; }
   function giftPickItem(){ var o = giftOpts(), p = document.querySelector('[name=giftPick]:checked'); return p && o.indexOf(p.value) >= 0 ? p.value : o[0]; }
   var EXP = { jelly:{name:'Jelly',short:'Jelly',pax:1600,per:1}, crunchy:{name:'Crunchy',short:'Crunchy',pax:1800,per:1}, both:{name:'Duo: Jelly + Crunchy',short:'Duo',pax:2800,per:2} };
@@ -1353,8 +1353,8 @@
     $('pending-note').hidden = !T.pending.length || !shown;
     if (T.pending.length) put('pending-note', 'Not yet in your total: ' + T.pending.map(function(p){ return p.vendor + ' ' + p.name; }).join(', ') + '. Cake prices depend on size and flavour, so we add it to your quotation.');
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
-    if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? FRIEND_GIFT[fItem] + ' for the birthday child' : pItem ? '1 free ' + GIFT_NAMES[pItem] : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
-    var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', GIFT_NAMES.clicker); }
+    if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? giftName(fItem, s) + (fItem === 'jelly' ? ' (worth $18)' : '') + ' for the birthday child' : pItem ? '1 free ' + giftName(pItem, s) : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
+    var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', giftName('clicker', s)); }
     var totalTxt = shown ? money(T.total) + (T.pending.length ? '+' : '') : '—', off = shown ? referralOff() : 0;
     // The capsule QR or store gift A: show $10 off (the server still prices the full amount; we take it off the quotation)
     function struck(id){ var e = $(id), w = el('s', 'was', money(T.total)); e.textContent = money(T.total - off) + (T.pending.length ? '+' : ''); w.setAttribute('aria-label', 'was ' + money(T.total)); e.appendChild(w); }
@@ -1499,7 +1499,7 @@
     }
     return saved;
   })();
-  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; $('req-more').open = true; if (/^CONFETTI-/.test(REF.code)) $('ref-banner').querySelector('span').textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Your code is already filled in.'; }
+  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; $('req-more').open = true; if (/^CONFETTI-/.test(REF.code)) $('ref-banner').querySelector('span').textContent = 'A gift from us: a free Jelly squishy or clicker for the birthday child, you choose! Your code is already filled in.'; }
   // Store QR gift: the reveal at the top of the page and a reminder banner in the planner
   if (REF.gift) {
     var GB = REF.gift === 'B';
@@ -1519,7 +1519,7 @@
   if (REF.party && !REF.code) {
     var pDay = new Date(REF.partyUntil).toLocaleDateString('en-SG', {day:'numeric', month:'short'}), prb = $('ref-banner'), psp = prb.querySelector('span');
     prb.hidden = false;
-    psp.textContent = 'Your party gift: '; psp.appendChild(el('b', null, '1 free Jelly squishy or 4-key NOMI clicker')); psp.appendChild(document.createTextNode(', you choose. Send us your request by ' + pDay + ' to lock in your FREE gift!'));
+    psp.textContent = 'Your party gift: '; psp.appendChild(el('b', null, '1 free Jelly squishy or NOMI clicker')); psp.appendChild(document.createTextNode(', you choose. Send us your request by ' + pDay + ' to lock in your FREE gift!'));
   }
   document.querySelectorAll('[name=giftPick]').forEach(function(r){ r.addEventListener('change', function(){ render(false); }); });
   /** The store gift that applies right now: none once a friend's code is typed (one offer per booking). */
@@ -1537,7 +1537,7 @@
     fetch('/api/event', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'code', code:v})}).then(function(r){ return r.json(); }).then(function(j){
       if (!j.code) return; codeUntil[v] = j.code.until; var fromLink = REF.code === v, sp = $('ref-banner').querySelector('span');
       if (j.code.ended) { codeEnded = v; if (fromLink) sp.textContent = 'This gift link has ended. You can still book your party as usual.'; }
-      else if (j.code.until && fromLink) sp.textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Send your request by ' + new Date(j.code.until + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'long', year:'numeric'}) + ' to use it. Your code is already filled in.';
+      else if (j.code.until && fromLink) sp.textContent = 'A gift from us: a free Jelly squishy or clicker for the birthday child, you choose! Send your request by ' + new Date(j.code.until + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'long', year:'numeric'}) + ' to use it. Your code is already filled in.';
       refHint(); render(false);
     }).catch(function(){});
   }
@@ -1549,7 +1549,7 @@
   }
   function refHint(){
     var v = $('ref-code').value.trim(), ok = !v || /^[A-Za-z]{2,8}-[A-Za-z2-9]{4}$/.test(v), h = $('ref-hint');
-    h.textContent = !v ? 'From a friend? New customers get a free Jelly squishy (worth $18) or a free 4-key clicker for the birthday child, their choice.' : codeEnded && v.toUpperCase() === codeEnded ? 'This gift link has ended. You can still book as usual.' : ok ? 'Thanks! Your free gift is in your price breakdown.' : 'Codes look like MIA-K7Q2. Please check it, or leave it empty.';
+    h.textContent = !v ? 'From a friend? New customers get a free Jelly squishy (worth $18) or a free clicker, in the size you book, for the birthday child. You choose.' : codeEnded && v.toUpperCase() === codeEnded ? 'This gift link has ended. You can still book as usual.' : ok ? 'Thanks! Your free gift is in your price breakdown.' : 'Codes look like MIA-K7Q2. Please check it, or leave it empty.';
     h.classList.toggle('err', !ok); $('ref-code').toggleAttribute('aria-invalid', !ok);
   }
   $('ref-code').addEventListener('input', function(){ refHint(); render(false); checkTeamCode(); }); refHint(); checkTeamCode();

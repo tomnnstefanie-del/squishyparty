@@ -1,6 +1,7 @@
 // Unit tests for server pricing, validation and the Telegram message.
 import assert from 'node:assert/strict';
 import { extraSetName, priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
+import { giftItemName } from '../lib/gift.js';
 import { validateRequest, RequestError } from '../lib/validate.js';
 import { buildMessage, whatsappLink, customerGreeting, afterPartyMessage } from '../lib/telegram.js';
 process.env.TELEGRAM_BOT_TOKEN = 'unit:token';
@@ -389,6 +390,8 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
   t('launch-party gift in the Telegram message', () => {
     const g = (activity, partyItem, clicker) => { const b = dateOK(); b.plan = { ...b.plan, participants: 30, activity, clicker }; b.referral = { source: 'event', firstAt: Date.now() - 864e5, partyItem }; return validateRequest(b); };
     const v = g('clicker', 'clicker', 4), m = buildMessage({ ref: 'SP-9', plan: v.plan, contact: v.contact, price: priceRequest(v.plan), clientTotalCents: null, referral: v.referral, shareCode: 'X-AB23', site: 'https://example.sg' });
+    assert.deepEqual([[9, 'clicker'], [0, 'clicker'], [9, 'jelly'], [6, 'clicker']].map(([k, i]) => giftItemName(i, { clicker: k })), ['9-key NOMI clicker', '4-key NOMI clicker', 'Jelly squishy', '6-key NOMI clicker']);
+    const n = g('clicker', 'clicker', 9); assert.match(buildMessage({ ref: 'SP-9', plan: n.plan, contact: n.contact, price: priceRequest(n.plan), clientTotalCents: null, referral: n.referral, shareCode: 'X-AB23', site: 'https://example.sg' }), /1 free 9-key NOMI clicker/);
     assert.match(m, /1 free 4-key NOMI clicker/); assert.match(m, /NOMI clicker keychains: 4-key base/);
   });
   t('launch-party QR (/gift): free jelly squishy for 2 months from the first scan, then ended', () => {

@@ -96,6 +96,10 @@ async function run(label, width, setup){
   await f.click('#inv-download'); await p.waitForTimeout(400); ok('save image responds', (await txt('#copy-status')).length>0);
   await f.click('#wiz-back'); ok('Back from Get ready -> Request', await vis('#wstep-5'));
   await f.evaluate(()=>{ document.getElementById('req-more').open=true; });
+  { const size=async k=>f.evaluate(k=>{ const r=document.querySelector('[name=clicker][value="'+k+'"]'); r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); },k), was=await f.evaluate(()=>document.querySelector('[name=clicker]:checked').value);
+    await f.fill('#ref-code','MIA-K7Q2'); await size(9); await f.evaluate(()=>{ const r=document.querySelector('[name=giftPick][value=clicker]'); r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); });
+    ok('the free gift clicker is the size they chose (9-key)', (await txt('#gift-pick-clicker'))==='9-key NOMI clicker' && (await txt('#breakdown')).includes('9-key NOMI clicker for the birthday childFree'));
+    await f.evaluate(()=>{ const r=document.querySelector('[name=giftPick][value=jelly]'); r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); }); await size(was); }
   await f.fill('#ref-code','nope'); ok('referral code field checks the format', (await txt('#ref-hint')).startsWith('Codes look like')); await f.fill('#ref-code','MIA-K7Q2'); ok('a well-formed code is accepted', (await txt('#ref-hint')).startsWith('Thanks'));
   await f.click('#booking-submit'); ok('submit shows validation', (await txt('#booking-error')).startsWith('Please check'));
   const soon=new Date(Date.now()+40*864e5).toISOString().slice(0,10); await f.fill('#req-date',soon); ok('the date is asked once and reaches the plan', (await f.inputValue('#date'))===soon);

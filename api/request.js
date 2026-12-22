@@ -9,7 +9,7 @@ import { CATALOGUE } from '../lib/catalogue.js';
 import { makeReferralCode, readReferralCode, samePerson, isTeamCode } from '../lib/referral.js';
 import { buildMessage, customerGreeting, sendTelegram, sendTelegramPhoto, sendTelegramDocument, whatsappLink } from '../lib/telegram.js';
 import { quotePdf, referralDiscount, storeGiftFor, friendSquishyFor, partyGiftFor } from '../lib/quote-pdf.js';
-import { partyGiftUntil, PARTY_GIFT_NAMES, FRIEND_GIFT_NAMES } from '../lib/gift.js';
+import { partyGiftUntil, giftItemName } from '../lib/gift.js';
 import { activityName } from '../lib/pricing.js';
 import { giftArm, giftDepositBy } from '../lib/gift.js';
 import { addonName } from '../lib/pricing.js';
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
         const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, teamCode: !!usedCode && isTeamCode(usedCode.code), gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
           detailed: !!data.corporate?.detailed, experienceName: activityName(data.plan),
           contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site });
-        quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift, freeItem: partyGift ? PARTY_GIFT_NAMES[data.referral.partyItem] : friendSquishy ? FRIEND_GIFT_NAMES[data.referral.partyItem] : '' };
+        quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift, freeItem: partyGift || friendSquishy ? giftItemName(data.referral.partyItem, data.plan) : '' };
         await sendTelegramDocument({ token, chatId, data: pdf, filename: quote.filename, caption: `${ref} · PDF quotation emailed to the customer${discountCents ? ' (includes $10 off)' : ''}`, apiBase: process.env.TELEGRAM_API_BASE || undefined });
       } catch (e) { console.error('[request] quotation copy failed', ref, e.message); }
     }

@@ -2650,7 +2650,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
         <p class="ad-fine">Test clicks before launch? <button type="button" class="mini" id="ad-reset-counts">Clear test counts</button> resets QR scans, links opened, visits and store-gift counts. Requests come off when you delete a test booking with its bin icon.</p>
 
         <h2 class="ad-h2">Make a referral link</h2>
-        <p class="ad-fine">For one person, e.g. someone we replied to too late. They can use it for their own party or pass it on: whoever books gets a free Jelly squishy or 4-key NOMI clicker. New customers only, not with other offers. They need to send their request by the “Use by” date; the party can be later.</p>
+        <p class="ad-fine">For one person, e.g. someone we replied to too late. They can use it for their own party or pass it on: whoever books gets a free Jelly squishy or NOMI clicker (the size they book; 4-key if they book squishies only). New customers only, not with other offers. They need to send their request by the “Use by” date; the party can be later.</p>
         <form class="mk-form" id="mk-form"><label>Customer’s name<input id="mk-name" maxlength="40" required autocomplete="off"></label><label class="mk-by">Use by<input id="mk-until" type="date" required></label><button type="submit" class="btn btn-primary">Make link</button></form>
         <ul class="mk-list" id="mk-list"></ul>
 
@@ -3178,8 +3178,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
         if (b.occasion || b.yearly) chips.appendChild(el('span', 'tb-chip', (OCCN[b.occasion] || 'Company event') + (b.yearly ? ' · yearly' : '')));
         if ((b.returning || []).length) chips.appendChild(el('span', 'tb-chip', '🔁 Returning'));
         if (b.selfReferral) chips.appendChild(el('span', 'tb-chip proc', '⛔ Own referral code'));
-        if (b.friendSquishy) chips.appendChild(el('span', 'tb-chip', '🎁 Friend’s gift: ' + ({jelly:'Jelly squishy', clicker:'4-key NOMI clicker'}[b.partyItem] || 'Jelly squishy')));
-        if (b.partyGift) chips.appendChild(el('span', 'tb-chip', '🎁 Launch party gift: ' + ({jelly:'Jelly squishy', clicker:'4-key NOMI clicker'}[b.partyItem] || 'Jelly squishy')));
+        if (b.friendSquishy) chips.appendChild(el('span', 'tb-chip', '🎁 Friend’s gift: ' + (b.partyItem === 'clicker' ? ((b.plan && b.plan.clicker) || 4) + '-key NOMI clicker' : 'Jelly squishy')));
+        if (b.partyGift) chips.appendChild(el('span', 'tb-chip', '🎁 Launch party gift: ' + (b.partyItem === 'clicker' ? ((b.plan && b.plan.clicker) || 4) + '-key NOMI clicker' : 'Jelly squishy')));
         b.vendors.forEach(function(v){ chips.appendChild(el('span', 'tb-chip ' + (v.ok ? 'ok' : 'wait'), (v.ok ? '✓ ' : '… ') + v.name)); });
         c.appendChild(chips);
       }
