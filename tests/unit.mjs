@@ -1,6 +1,6 @@
 // Unit tests for server pricing, validation and the Telegram message.
 import assert from 'node:assert/strict';
-import { priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
+import { extraSetName, priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
 import { validateRequest, RequestError } from '../lib/validate.js';
 import { buildMessage, whatsappLink, customerGreeting, afterPartyMessage } from '../lib/telegram.js';
 process.env.TELEGRAM_BOT_TOKEN = 'unit:token';
@@ -371,6 +371,7 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     const kept = priceRequest({ ...mk('squishy', 'jelly', 0, 10), topUp: true, addons: ['js-photo-1'] }); // the add-on is on top of the minimum
     assert.ok(kept.squishyCents === 50000 && kept.topUpCents === 17000 && kept.totalCents === 65000);
     assert.equal(priceRequest({ ...mk('squishy', 'both', 0, 12), topUp: true }).squishyCents, 51000); // never added when it's already met
+    assert.deepEqual([mk('clicker', 'both', 9, 10), mk('both', 'both', 5, 10), mk('squishy', 'jelly', 0, 10)].map(extraSetName), ['9-key clicker', 'Duo squishy set + 5-key clicker', 'Jelly squishy']);
     const own = (n, addons, topUp = false) => ({ ...mk('squishy', 'both', 0, n), addons, topUp });
     assert.equal(minSpendError(own(10, ['t-goodie'])), null); // 10 on Duo ($450) + basket ($50) = $500
     assert.ok(minSpendError(own(10, ['t-table'])) && minSpendError(own(10, ['js-photo-1'])) && !minSpendError(own(11, ['t-table']))); // $470, partner extra, $500

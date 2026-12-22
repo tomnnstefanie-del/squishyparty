@@ -69,7 +69,7 @@ try {
   await page.fill('#req-address', 'Block B, 1 Example Road'); await page.waitForTimeout(100);
   assert.equal(await page.inputValue('#venue'), 'Block B, 1 Example Road');
   ok('the address typed in the request reaches the plan');
-  assert.ok((await txt('#participants-help')).includes('Minimum 10 people') && (await txt('#pl-extra-sub')).includes('You pay for 12, we bring 13') && (await txt('#breakdown')).includes('1 extra setFree')); ok('the 10-person minimum and the free extra set are shown with the price');
+  assert.ok((await txt('#participants-help')).includes('Minimum 10 people') && (await txt('#pl-extra-sub')).includes('You pay for 12, we bring 13') && (await txt('#breakdown')).includes('1 extra Duo squishy set + 4-key clickerFree')); ok('the 10-person minimum and the free extra set are shown with the price');
   const pageTotal = (await txt('#total-price')).replace('+', '');
   assert.ok(!/deposit|PayNow/i.test(await txt('#wstep-5'))); ok('the request step has no deposit or PayNow');
   await page.fill('[name=parentName]', 'Sarah Tan');
@@ -93,7 +93,7 @@ try {
   const msgs = sent();
   assert.equal(msgs.length, 1);
   const m = msgs[0];
-  assert.ok(m.text.includes('bring 13 sets') && conf.text.includes('plus 1 extra set, free')); ok('Telegram says to bring 13 sets for 12 people, and the email mentions the free one');
+  assert.ok(m.text.includes('bring 13 sets') && conf.text.includes('plus 1 extra Duo squishy set + 4-key clicker, free')); ok('Telegram says to bring 13 sets for 12 people, and the email mentions the free one');
   assert.equal(m.token, 'test:token'); assert.equal(m.chat_id, '4242'); assert.equal(m.parse_mode, 'HTML');
   for (const s of [ref, 'Sarah Tan', '+65 8123 4567', 'sarah@example.com', 'Clubhouse II, function room L2', 'Block B, 1 Example Road, Singapore 123456', '2:00 pm–4:30 pm', '12 participants', 'Duo: Jelly + Crunchy', 'Squishy basket', '×12, Tom &amp; Stefanie: $60.00', 'travel', 'Lift lobby B, level 2'])
     assert.ok(m.text.includes(s), 'message missing: ' + s);

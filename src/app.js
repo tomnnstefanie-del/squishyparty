@@ -284,6 +284,8 @@
     if (hasSq(s)) exps.forEach(function(e){ if (EXP[e].pax > EXP[s.experience].pax) consider({experience:e}, 'Upgrade to ' + EXP[e].short); });
     return best;
   }
+  // The free extra set, exactly as they booked it (same words as extraSetName in lib/pricing.js)
+  function extraName(s){ return [hasSq(s) ? {jelly:'Jelly squishy', crunchy:'Crunchy squishy', both:'Duo squishy set'}[s.experience] : '', s.clicker ? s.clicker + '-key clicker' : ''].filter(Boolean).join(' + '); }
   function minFor(s){ return (hasSq(s) ? EXP[s.experience].short : '') + (s.clicker ? (hasSq(s) ? ' + ' : '') + s.clicker + '-key clickers' : '') + ours(s).map(function(id){ return id === 't-table' ? ' + table' : ' + squishy basket'; }).join(''); }
 
   /* ================= PARTNER CARDS (built once) ================= */
@@ -1298,7 +1300,7 @@
     put('pl-logistics', money(logistics(s.participants))); put('pl-logistics-sub', s.participants >= BIG_PAX ? 'Up to 2 hours on site. $300 for ' + BIG_PAX + ' or more participants (a bigger team).' : 'Up to 2 hours on site. Included once in every booking.');
     put('clicker-quantity', s.clicker ? n + ' keychains × ' + short(CLICKER[s.clicker]) + ' (' + s.clicker + ' keys)' : '');
     put('clicker-price', s.clicker ? money(CLICKER[s.clicker] * n).replace('.00','') : '');
-    put('pl-extra-sub', 'You pay for ' + n + ', we bring ' + (n + 1) + '. Same activity, for anyone to use.');
+    put('pl-extra-name', '1 extra ' + extraName(s)); put('pl-extra-sub', 'You pay for ' + n + ', we bring ' + (n + 1) + '. The extra one is for anyone to use.');
     put('pl-n', n); put('pl-diy', money((exp0.pax + CONTAINER) * n));
     put('pl-sub', short(exp0.pax) + ' ' + (dup ? 'Duo' : exp0.name) + ' + $2 squishy capsule, per person' + (s.participants < MIN_PAX ? ' (minimum 10)' : ''));
     $('exp-panel').classList.toggle('is-duo', dup);
@@ -1346,7 +1348,7 @@
     row('DIY activity total', money(own));
     T.found.forEach(function(f){ row(f.sub, money(f.cents), 'bd-sub'); });
     ownP.forEach(function(x){ row(x.p.name + (x.p.basis === 'child' ? ', ' + x.qty : ''), money(x.cents), 'bd-sub'); });
-    row('1 extra set', 'Free', 'bd-sub');
+    row('1 extra ' + extraName(s), 'Free', 'bd-sub');
     if (others.length) { bd.appendChild(el('div','grp','Partner services')); others.forEach(function(x){ row((x.p.cat === 'cake' ? x.p.vendor + ': ' + x.p.name : x.p.name) + (x.p.basis === 'child' || x.p.basis === 'pax' ? ', ' + x.qty : '') + (x.p.status === 'demo' ? ' (demo price)' : ''), x.cents == null ? 'On quote' : money(x.cents), null, x.cents == null ? 'pend' : null); }); }
     $('pending-note').hidden = !T.pending.length || !shown;
     if (T.pending.length) put('pending-note', 'Not yet in your total: ' + T.pending.map(function(p){ return p.vendor + ' ' + p.name; }).join(', ') + '. Cake prices depend on size and flavour, so we add it to your quotation.');

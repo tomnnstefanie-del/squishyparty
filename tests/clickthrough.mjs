@@ -36,6 +36,7 @@ async function run(label, width, setup){
   ok('15 people on 4 keys is under $500: the note says 27 are needed', await vis('#min-warn') && (await txt('#min-warn-text'))==='Minimum $500 needed' && /27 participants/.test(await txt('#min-fix-t')) && !(await vis('#tier-note')));
   await f.click(next); ok('under the minimum, Next stays on the activity step', await vis('#wstep-2') && !(await vis('#wstep-3')));
   await f.click('#min-fix'); ok('one tap changes to 27 people ($501)', (await f.inputValue('#participants'))==='27' && (await txt('#exp-total'))==='$501.00' && !(await vis('#min-warn')) && await vis('#tier-note'));
+  await f.click('.nomi-size:has(input[value="9"])'); ok('the free extra set names the size they chose', (await txt('#pl-extra-name'))==='1 extra 9-key clicker' && (await txt('#breakdown')).includes('1 extra 9-key clicker')); await f.click('.nomi-size:has(input[value="4"])');
   const people=n=>f.evaluate(n=>{ const i=document.getElementById('participants'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); }, String(n));
   await f.click('.act-tile:has(input[value=squishy])'); await f.click('.exp-tile:has(input[value=jelly])'); await people(10);
   ok('10 on Jelly: offers 6-key clickers for $510', (await txt('#min-more-t'))==='Add 6-key clickers for everyone' && (await txt('#min-more-s'))==='$510 in total');
