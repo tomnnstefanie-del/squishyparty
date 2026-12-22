@@ -236,6 +236,19 @@ try {
   await dp.waitForSelector('#ad-body:not([hidden])'); assert.ok((await dp.textContent('#ad-referrers')).includes(friendCode)); await dp.close();
   ok('the dashboard page opens with the password and lists who referred whom');
 
+  // A link the team makes for someone (e.g. we replied too late)
+  assert.equal((await (async () => p2.evaluate(async () => (await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.2.9' }, body: JSON.stringify({ action: 'make-code', name: 'X Y', by: 'T' }) })).status))()), 401);
+  { const mp = await browser.newPage(); await mp.route('**/api/admin', (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': '10.0.2.10' } })); await mp.goto(BASE + '/admin.html'); await mp.fill('#ad-pass', 'test-dashboard-pass'); await mp.click('#ad-login button'); await mp.waitForSelector('#ad-body:not([hidden])');
+    mp.on('dialog', (dg) => dg.accept('Tester')); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
+    const url = await mp.textContent('#mk-list .mk-url'), code = url.split('?ref=')[1]; assert.match(code, /^CONFETTI-[A-Z2-9]{4}$/); assert.equal(await mp.textContent('#mk-list b'), 'Nadia <b>');
+    if (process.env.SHOT2) { await mp.locator('#mk-form').scrollIntoViewIfNeeded(); await mp.screenshot({ path: process.env.SHOT2 }); } await mp.close();
+    const who = { parentName: 'Nadia Tan', email: 'nadia@example.com', phone: '92220001' };
+    x = await api({ ...base, contact: { ...base.contact, ...who } }, { 'X-Forwarded-For': '10.0.2.7' }); assert.equal(x.s, 200); // an earlier request that never went ahead
+    x = await api({ ...base, referral: { code, partyItem: 'clicker' }, contact: { ...base.contact, ...who } }, { 'X-Forwarded-For': '10.0.2.8' }); assert.equal(x.s, 200);
+    const tm = sent().find((m) => m.text && m.text.includes(x.b.ref) && m.text.includes('New Confetti Club request')); assert.ok(tm.text.includes('A link you made for Nadia &lt;b&gt;') && tm.text.includes('4-key NOMI clicker') && tm.text.includes('still counts'));
+    const nb = await (await fetch(BASE + '/api/admin', { headers: { Authorization: 'Bearer test-dashboard-pass', 'X-Forwarded-For': '10.0.2.10' } })).json(); assert.ok(nb.bookings.find((q) => q.ref === x.b.ref).friendSquishy === true && nb.madeCodes[0].requests === 1); }
+  ok('the team can make a referral link for one person, who can use it herself even after a request that never went ahead');
+
   // Response times: the Telegram request message has signed "Contacted" / "Confirmed" buttons
   const kb = sent().at(-1).reply_markup.inline_keyboard.flat();
   const contactedUrl = kb.find((b) => b.text.includes('Contacted')).url, confirmedUrl = kb.find((b) => b.text.includes('Deposit paid')).url;

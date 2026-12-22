@@ -152,6 +152,11 @@ __HEADER__
         <p class="ad-fine ad-total">All requests: <b id="n-req">0</b><span id="n-unknown"></span></p>
         <p class="ad-fine">Test clicks before launch? <button type="button" class="mini" id="ad-reset-counts">Clear test counts</button> resets QR scans, links opened, visits and store-gift counts. Requests come off when you delete a test booking with its bin icon.</p>
 
+        <h2 class="ad-h2">Make a referral link</h2>
+        <p class="ad-fine">For one person, e.g. someone we replied to too late. They can use it for their own party or pass it on: whoever books gets a free Jelly squishy or 4-key NOMI clicker. New customers only, not with other offers.</p>
+        <form class="mk-form" id="mk-form"><label>Customer’s name<input id="mk-name" maxlength="40" required autocomplete="off"></label><button type="submit" class="btn btn-primary">Make link</button></form>
+        <ul class="mk-list" id="mk-list"></ul>
+
         <h2 class="ad-h2">How fast we get back to customers</h2>
         <div class="ad-life">
           <div class="ad-tile"><span>Request → we contact them</span><b id="l-contact">–</b><small id="l-contact-s"></small></div>
@@ -261,10 +266,17 @@ __FOOTER__
     if (!d.referrers.length) { var tr0 = el('tr'); var td0 = cell(tr0, 'No friend links opened yet.', 'ad-empty'); td0.colSpan = 5; rb.appendChild(tr0); }
     d.referrers.forEach(function(r){
       var tr = el('tr'), who = cell(tr, '');
-      if (r.from) { who.appendChild(el('b', null, r.from.first)); who.appendChild(el('small', null, r.from.ref + ' · party ' + fmtDate(r.from.date))); } else who.textContent = 'Before the dashboard';
+      if (r.from) { who.appendChild(el('b', null, r.from.first)); who.appendChild(el('small', null, r.from.made ? 'A link you made' : r.from.ref + ' · party ' + fmtDate(r.from.date))); } else who.textContent = 'Before the dashboard';
       cell(tr, r.code, 'mono'); cell(tr, r.opens, 'num'); cell(tr, r.requests, 'num' + (r.requests ? ' ad-win' : ''));
       var br = cell(tr, r.brought.length ? '' : '—', 'ad-brought'); r.brought.forEach(function(b){ br.appendChild(el('span', null, b.ref + ' · ' + b.participants + ' people · ' + money(b.totalCents))); });
       rb.appendChild(tr);
+    });
+
+    var mk = $('mk-list'); mk.textContent = '';
+    (d.madeCodes || []).forEach(function(m){
+      var li = el('li'), url = location.origin + '/?ref=' + m.code, t = el('div');
+      t.appendChild(el('b', null, m.first)); t.appendChild(el('span', 'mk-url', url)); t.appendChild(el('small', null, 'Made ' + fmtDate(m.at) + ' by ' + m.by + ' · opened ' + m.opens + ' · ' + m.requests + (m.requests === 1 ? ' request' : ' requests')));
+      li.appendChild(t); var cb = btnR('Copy link', function(){ if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copied'; }, function(){ prompt('Copy this link:', url); }); else prompt('Copy this link:', url); }); li.appendChild(cb); mk.appendChild(li);
     });
 
     var rw = $('ad-rewards'); rw.textContent = '';
@@ -420,6 +432,7 @@ __FOOTER__
       .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) { alert(j.error || 'Something went wrong.'); return; } if (done) done(j); load(); })
       .catch(function(){ alert('We couldn’t reach the server.'); });
   }
+  $('mk-form').addEventListener('submit', function(e){ e.preventDefault(); var n = $('mk-name'); if (n.value.trim().length < 2) return; post({ action:'make-code', name:n.value.trim() }, function(){ n.value = ''; }); });
   $('ad-reset-counts').addEventListener('click', function(){
     if ((prompt('This clears all QR scans, links opened, visits and store-gift counts. Bookings stay. Type RESET to confirm:') || '').trim() !== 'RESET') return;
     post({ action:'reset-counts', confirm:'RESET' }, function(){ alert('Test counts cleared.'); });

@@ -2411,6 +2411,13 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .topup-undo{padding:4px 0;border:0;background:none;color:var(--cobalt);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .mg-extra{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:6px 0 8px}
 .addon + .addon{margin-top:10px}
+.mk-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:12px 0}
+.mk-form label{display:grid;gap:6px;flex:1 1 220px;font-weight:700;font-size:.9375rem}
+.mk-form input{min-height:46px;padding:10px 14px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-weight:400}
+.mk-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mk-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff}
+.mk-list div{display:grid;gap:2px;min-width:0}
+.mk-url{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4507,7 +4514,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     $('pending-note').hidden = !T.pending.length || !shown;
     if (T.pending.length) put('pending-note', 'Not yet in your total: ' + T.pending.map(function(p){ return p.vendor + ' ' + p.name; }).join(', ') + '. Cake prices depend on size and flavour, so we add it to your quotation.');
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
-    if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? 'Your friend’s referral' : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? FRIEND_GIFT[fItem] + ' for the birthday child' : pItem ? '1 free ' + GIFT_NAMES[pItem] : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
+    if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? FRIEND_GIFT[fItem] + ' for the birthday child' : pItem ? '1 free ' + GIFT_NAMES[pItem] : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
     var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', GIFT_NAMES.clicker); }
     var totalTxt = shown ? money(T.total) + (T.pending.length ? '+' : '') : '—', off = shown ? referralOff() : 0;
     // The capsule QR or store gift A: show $10 off (the server still prices the full amount; we take it off the quotation)
@@ -4651,7 +4658,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     }
     return saved;
   })();
-  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; }
+  if (REF.code) { $('ref-banner').hidden = false; $('ref-code').value = REF.code; if (/^CONFETTI-/.test(REF.code)) $('ref-banner').querySelector('span').textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Your code is already filled in.'; }
   // Store QR gift: the reveal at the top of the page and a reminder banner in the planner
   if (REF.gift) {
     var GB = REF.gift === 'B';

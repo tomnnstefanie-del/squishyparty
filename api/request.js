@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { validateRequest } from '../lib/validate.js';
 import { priceRequest, ratesOf } from '../lib/pricing.js';
 import { CATALOGUE } from '../lib/catalogue.js';
-import { makeReferralCode, readReferralCode, samePerson } from '../lib/referral.js';
+import { makeReferralCode, readReferralCode, samePerson, isTeamCode } from '../lib/referral.js';
 import { buildMessage, customerGreeting, sendTelegram, sendTelegramPhoto, sendTelegramDocument, whatsappLink } from '../lib/telegram.js';
 import { quotePdf, referralDiscount, storeGiftFor, friendSquishyFor, partyGiftFor } from '../lib/quote-pdf.js';
 import { partyGiftUntil, PARTY_GIFT_NAMES, FRIEND_GIFT_NAMES } from '../lib/gift.js';
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
     // Same email or WhatsApp as an earlier booking, or as the family whose code they used? (no accounts needed)
     const usedCode = data.referral.code ? readReferralCode(data.referral.code) : null;
     const match = await matchCustomer(contact, usedCode && usedCode.valid ? usedCode.code : '');
-    if (match && match.previous.length) data.referral.returning = true; // a returning customer isn't on their first party
+    if (match && match.previous.length && !match.teamGift) data.referral.returning = true; // a returning customer isn't on their first party
     const text = buildMessage({ ref, plan: data.plan, contact, price, clientTotalCents: data.clientTotalCents, referral: data.referral, shareCode, site, corporate: data.corporate, match });
     const buttonUrl = whatsappLink(contact.phone, customerGreeting({ ref, plan: data.plan, contact }));
     try {
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
     let quote = null;
     {
       try {
-        const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
+        const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, teamCode: !!usedCode && isTeamCode(usedCode.code), gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
           detailed: !!data.corporate?.detailed, experienceName: activityName(data.plan),
           contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site });
         quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift, freeItem: partyGift ? PARTY_GIFT_NAMES[data.referral.partyItem] : friendSquishy ? FRIEND_GIFT_NAMES[data.referral.partyItem] : '' };
