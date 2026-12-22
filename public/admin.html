@@ -2433,6 +2433,10 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .pl-free strong{color:var(--rose)}
 .mk-list .mk-act{display:flex;align-items:center;gap:8px;flex:none}
 .mk-list .tb-del{position:static}
+.mk-form .mk-by{flex:0 1 180px}
+.mk-list li{flex-wrap:wrap}
+.mk-list .mk-act{flex-wrap:wrap}
+.mk-act input{min-height:36px;padding:4px 8px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-size:.875rem}
 </style>
 </head>
 <body>
@@ -2646,8 +2650,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
         <p class="ad-fine">Test clicks before launch? <button type="button" class="mini" id="ad-reset-counts">Clear test counts</button> resets QR scans, links opened, visits and store-gift counts. Requests come off when you delete a test booking with its bin icon.</p>
 
         <h2 class="ad-h2">Make a referral link</h2>
-        <p class="ad-fine">For one person, e.g. someone we replied to too late. They can use it for their own party or pass it on: whoever books gets a free Jelly squishy or 4-key NOMI clicker. New customers only, not with other offers.</p>
-        <form class="mk-form" id="mk-form"><label>Customer’s name<input id="mk-name" maxlength="40" required autocomplete="off"></label><button type="submit" class="btn btn-primary">Make link</button></form>
+        <p class="ad-fine">For one person, e.g. someone we replied to too late. They can use it for their own party or pass it on: whoever books gets a free Jelly squishy or 4-key NOMI clicker. New customers only, not with other offers. They need to send their request by the “Use by” date; the party can be later.</p>
+        <form class="mk-form" id="mk-form"><label>Customer’s name<input id="mk-name" maxlength="40" required autocomplete="off"></label><label class="mk-by">Use by<input id="mk-until" type="date" required></label><button type="submit" class="btn btn-primary">Make link</button></form>
         <ul class="mk-list" id="mk-list"></ul>
 
         <h2 class="ad-h2">How fast we get back to customers</h2>
@@ -2799,8 +2803,9 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     var mk = $('mk-list'); mk.textContent = '';
     (d.madeCodes || []).forEach(function(m){
       var li = el('li'), url = location.origin + '/?ref=' + m.code, t = el('div');
-      t.appendChild(el('b', null, m.first)); t.appendChild(el('span', 'mk-url', url)); t.appendChild(el('small', null, 'Made ' + fmtDate(m.at) + ' by ' + m.by + ' · opened ' + m.opens + ' · ' + m.requests + (m.requests === 1 ? ' request' : ' requests')));
-      li.appendChild(t); var cb = btnR('Copy link', function(){ if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copied'; }, function(){ prompt('Copy this link:', url); }); else prompt('Copy this link:', url); }); var ac = el('div', 'mk-act'); ac.appendChild(cb);
+      t.appendChild(el('b', null, m.first)); t.appendChild(el('span', 'mk-url', url)); t.appendChild(el('small', null, 'Made ' + fmtDate(m.at) + ' by ' + m.by + (m.until ? ' · ' + (m.ended ? 'ended ' : 'use by ') + fmtDate(m.until) : ' · no deadline set') + ' · opened ' + m.opens + ' · ' + m.requests + (m.requests === 1 ? ' request' : ' requests')));
+      li.appendChild(t); var cb = btnR('Copy link', function(){ if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copied'; }, function(){ prompt('Copy this link:', url); }); else prompt('Copy this link:', url); }); var ac = el('div', 'mk-act'), dt = el('input'); dt.type = 'date'; dt.value = m.until || inMonths(3); dt.min = inMonths(0); dt.max = inMonths(12); dt.setAttribute('aria-label', 'Use by date for ' + m.first + ', ' + m.code);
+      ac.appendChild(dt); ac.appendChild(btnR(m.until ? 'Change date' : 'Set deadline', function(){ if (dt.value) post({ action:'code-until', code:m.code, until:dt.value }); })); ac.appendChild(cb);
       if (!m.requests) ac.appendChild(binBtn('Delete link', m.code, function(){ if (confirm('Delete ' + m.first + '’s link ' + m.code + '?\n\nIt will stop giving the free gift. If you’ve already sent this one, keep it and delete the other.')) post({ action:'delete-code', code:m.code }); }));
       li.appendChild(ac); mk.appendChild(li);
     });
@@ -2958,7 +2963,9 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
       .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) { alert(j.error || 'Something went wrong.'); return; } if (done) done(j); load(); })
       .catch(function(){ alert('We couldn’t reach the server.'); });
   }
-  $('mk-form').addEventListener('submit', function(e){ e.preventDefault(); var n = $('mk-name'), sb = e.target.querySelector('button'); if (sb.disabled || n.value.trim().length < 2) return; var sent = post({ action:'make-code', name:n.value.trim() }, function(){ n.value = ''; }); if (!sent) return; sb.disabled = true; sb.textContent = 'Making…'; sent.then(function(){ sb.disabled = false; sb.textContent = 'Make link'; }); });
+  function inMonths(n){ var d = new Date(Date.now() + 8 * 3600e3), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10); }
+  $('mk-until').value = inMonths(3); $('mk-until').min = inMonths(0); $('mk-until').max = inMonths(12);
+  $('mk-form').addEventListener('submit', function(e){ e.preventDefault(); var n = $('mk-name'), sb = e.target.querySelector('button'); if (sb.disabled || n.value.trim().length < 2) return; var sent = post({ action:'make-code', name:n.value.trim(), until:$('mk-until').value }, function(){ n.value = ''; }); if (!sent) return; sb.disabled = true; sb.textContent = 'Making…'; sent.then(function(){ sb.disabled = false; sb.textContent = 'Make link'; }); });
   $('ad-reset-counts').addEventListener('click', function(){
     if ((prompt('This clears all QR scans, links opened, visits and store-gift counts. Bookings stay. Type RESET to confirm:') || '').trim() !== 'RESET') return;
     post({ action:'reset-counts', confirm:'RESET' }, function(){ alert('Test counts cleared.'); });

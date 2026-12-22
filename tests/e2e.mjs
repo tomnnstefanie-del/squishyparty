@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -236,11 +236,19 @@ try {
     // Pressing twice makes one link; a deleted link is gone and its code gives nothing
     await mp.fill('#mk-name', 'Twice'); await mp.evaluate(() => { const b = document.querySelector('#mk-form button'); b.click(); b.click(); }); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 2); await mp.waitForTimeout(500); assert.equal(await mp.locator('#mk-list li').count(), 2);
     const gone = (await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.mk-url').textContent()).split('?ref=')[1];
-    if (process.env.SHOT2) { await mp.locator('#mk-list').scrollIntoViewIfNeeded(); await mp.locator('#mk-list').screenshot({ path: process.env.SHOT2 }); }
     await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.tb-del').click(); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 1);
     x = await api({ ...base, referral: { code: gone, partyItem: 'jelly' }, contact: { ...base.contact, parentName: 'Zed Ong', email: 'zed@example.com', phone: '92220009' } }, { 'X-Forwarded-For': '10.0.2.11' }); assert.equal(x.s, 200);
     assert.ok(sent().find((m) => m.text && m.text.includes(x.b.ref) && m.text.includes('a link you deleted')));
     assert.ok(!(await (await fetch(BASE + '/api/admin', { headers: { Authorization: 'Bearer test-dashboard-pass', 'X-Forwarded-For': '10.0.2.12' } })).json()).bookings.find((q) => q.ref === x.b.ref).friendSquishy);
+    // The "Use by" date: 3 months unless changed, shown to the customer; after it, the page and the server both say no gift
+    assert.match(await mp.textContent('#mk-list small'), /use by/);
+    { const c2 = (await mp.textContent('#mk-list .mk-url')).split('?ref=')[1], ad = (body, ip) => fetch(BASE + '/api/admin', { method: 'POST', headers: { Authorization: 'Bearer test-dashboard-pass', 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify({ by: 'T', ...body }) });
+      assert.equal((await ad({ action: 'make-code', name: 'No Date' }, '10.0.2.13')).status, 400); assert.equal((await ad({ action: 'code-until', code: c2, until: '2020-01-01' }, '10.0.2.13')).status, 400);
+      const soon = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10); await mp.fill('#mk-list input[type=date]', soon); await mp.click('#mk-list button:has-text("Change date")'); await mp.waitForTimeout(700); assert.equal(await mp.inputValue('#mk-list input[type=date]'), soon);
+      const cp2 = await browser.newPage(); await cp2.goto(BASE + '/?ref=' + c2); await cp2.waitForFunction(() => /Send your request by/.test(document.getElementById('ref-banner').textContent)); await cp2.close();
+      const lp2 = await browser.newPage(); await lp2.route('**/api/event', (rt) => /"type":"code"/.test(rt.request().postData() || '') ? rt.fulfill({ json: { ok: true, code: { until: '2026-01-01', ended: true } } }) : rt.continue());
+      await lp2.goto(BASE + '/?ref=' + c2); await lp2.waitForFunction(() => /gift link has ended/.test(document.getElementById('ref-banner').textContent)); await lp2.click('.hero-actions a.btn-primary'); assert.ok(!(await lp2.textContent('#breakdown')).includes('birthday child')); await lp2.close(); }
+    if (process.env.SHOT2) await mp.locator('#mk-form').evaluate((e) => e.scrollIntoView({ block: 'center' })), await mp.screenshot({ path: process.env.SHOT2 });
     const url = await mp.textContent('#mk-list .mk-url'), code = url.split('?ref=')[1]; assert.match(code, /^CONFETTI-[A-Z2-9]{4}$/); assert.equal(await mp.textContent('#mk-list b'), 'Nadia <b>');
     await mp.close();
     const who = { parentName: 'Nadia Tan', email: 'nadia@example.com', phone: '92220001' };
@@ -480,6 +488,21 @@ try {
   const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
   assert.ok(!html.includes('test:token') && !/TELEGRAM_BOT_TOKEN|SMTP_PASS|api\.telegram\.org/.test(html));
   ok('no Telegram token or Telegram URL anywhere in the page');
+
+  // After the "Use by" date the server gives no gift, whatever the page says (its own server, with the clock moved on)
+  { const clk = path.join(root, 'dev/.clock'), pre = path.join(root, 'dev/.clock.mjs'); fs.writeFileSync(clk, '0');
+    fs.writeFileSync(pre, "import fs from 'node:fs'; const real = Date.now; Date.now = () => { let o = 0; try { o = Number(fs.readFileSync(" + JSON.stringify(clk) + ", 'utf8')) || 0; } catch {} return real() + o; };");
+    try {
+      const B2 = 'http://localhost:' + (PORT + 7); await start('dev/server.mjs', { ...env, PORT: String(PORT + 7), NODE_OPTIONS: '--import ' + pathToFileURL(pre).href });
+      const post2 = async (u, body, h = {}) => { const r = await fetch(B2 + u, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(body) }); return { s: r.status, b: await r.json() }; }, auth = { Authorization: 'Bearer test-dashboard-pass' };
+      const iso = (n) => new Date(Date.now() + 8 * 3600e3 + n * 864e5).toISOString().slice(0, 10), mk = await post2('/api/admin', { action: 'make-code', name: 'Lena', until: iso(5), by: 'T' }, auth); assert.equal(mk.s, 200);
+      const ask = (n) => post2('/api/request', { ...base, referral: { code: mk.b.code, partyItem: 'jelly' }, contact: { ...base.contact, email: 'l' + n + '@example.com', phone: '9333000' + n } });
+      const last = (r) => sent().find((m) => m.text && m.text.includes(r.b.ref) && m.text.includes('New Confetti Club request')).text;
+      fs.writeFileSync(clk, String(5 * 864e5)); let r = await ask(1); assert.equal(r.s, 200); assert.ok(last(r).includes('A link you made for Lena')); assert.equal((await post2('/api/event', { type: 'code', code: mk.b.code })).b.code.ended, false); // the last day still counts
+      fs.writeFileSync(clk, String(6 * 864e5)); r = await ask(2); assert.equal(r.s, 200); assert.ok(last(r).includes('it ended on ' + iso(5)) && !last(r).includes('A link you made for Lena')); assert.equal((await post2('/api/event', { type: 'code', code: mk.b.code })).b.code.ended, true);
+      const bk = (await (await fetch(B2 + '/api/admin', { headers: auth })).json()).bookings.find((q) => q.ref === r.b.ref); assert.ok(!bk.friendSquishy && !bk.code);
+    } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
+  ok('a team link works up to and on its “Use by” date; the day after, no gift is given and Telegram says why');
 
   // Scorecard on the dashboard: visits by source, costs and targets saved by the team, worked out automatically
   console.log('scorecard');

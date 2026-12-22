@@ -3,9 +3,9 @@
 //                  { type: 'gift', gift: 'A'|'B', outlet }: a device given a store QR gift (once per device), for the A/B test.
 // The page sends it once per device. Only the code is stored, to count opens per referring family.
 import { postOnly, readJson, assertSameOrigin, clientIp, limiter, fail, HttpError } from '../lib/http.js';
-import { recordLinkOpen, recordVisit, recordGift } from '../lib/stats.js';
+import { teamCodeState, recordLinkOpen, recordVisit, recordGift } from '../lib/stats.js';
 import { cleanGift, cleanOutlet } from '../lib/gift.js';
-import { readReferralCode } from '../lib/referral.js';
+import { readReferralCode, isTeamCode } from '../lib/referral.js';
 
 const rateLimited = limiter(20, 10 * 60 * 1000);
 
@@ -19,6 +19,9 @@ export default async function handler(req, res) {
     if (used && used.valid) await recordLinkOpen(used.code); // made-up codes aren't counted
     if (b.type === 'visit') await recordVisit(/^[a-z0-9-]{1,24}$/.test(String(b.source || '')) ? b.source : 'direct'); // counted by source only
     if (b.type === 'gift' && cleanGift(b.gift)) await recordGift(cleanGift(b.gift), cleanOutlet(b.outlet));
+    // { type: 'code', code }: does this link the team made still work, and until when? Nothing is counted.
+    const ask = b.type === 'code' ? readReferralCode(b.code) : null;
+    if (ask && ask.valid && isTeamCode(ask.code)) return res.status(200).json({ ok: true, code: await teamCodeState(ask.code) });
     return res.status(200).json({ ok: true });
   } catch (e) { return fail(res, e, 'event'); }
 }

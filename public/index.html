@@ -2432,6 +2432,10 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .pl-free strong{color:var(--rose)}
 .mk-list .mk-act{display:flex;align-items:center;gap:8px;flex:none}
 .mk-list .tb-del{position:static}
+.mk-form .mk-by{flex:0 1 180px}
+.mk-list li{flex-wrap:wrap}
+.mk-list .mk-act{flex-wrap:wrap}
+.mk-act input{min-height:36px;padding:4px 8px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-size:.875rem}
 </style>
 </head>
 <body>
@@ -4696,7 +4700,18 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     if (!REF.code) { $('ref-banner').hidden = false; $('ref-banner').querySelector('span').innerHTML = 'Scanned a squishy capsule? <b>$10 off your first hosted party</b> is added to your request.'; }
   }
   /** A friend's code typed or filled in: a free jelly squishy or clicker for the birthday child (no $10 off). */
-  function friendCode(){ var c = $('ref-code'); return !!c && /^[A-Za-z]{2,8}-[A-Za-z2-9]{4}$/.test(c.value.trim()); }
+  // Links the team made have a last day: ask the server, so the page never promises a gift that has ended
+  var codeEnded = '', codeUntil = {};
+  function checkTeamCode(){
+    var v = $('ref-code').value.trim().toUpperCase(); if (!isWeb() || !/^CONFETTI-[A-Z2-9]{4}$/.test(v) || codeUntil[v] != null) return; codeUntil[v] = '';
+    fetch('/api/event', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'code', code:v})}).then(function(r){ return r.json(); }).then(function(j){
+      if (!j.code) return; codeUntil[v] = j.code.until; var fromLink = REF.code === v, sp = $('ref-banner').querySelector('span');
+      if (j.code.ended) { codeEnded = v; if (fromLink) sp.textContent = 'This gift link has ended. You can still book your party as usual.'; }
+      else if (j.code.until && fromLink) sp.textContent = 'A gift from us: a free Jelly squishy or 4-key clicker for the birthday child! Send your request by ' + new Date(j.code.until + 'T00:00').toLocaleDateString('en-SG', {day:'numeric', month:'long', year:'numeric'}) + ' to use it. Your code is already filled in.';
+      refHint(); render(false);
+    }).catch(function(){});
+  }
+  function friendCode(){ var c = $('ref-code'); return !!c && !(codeEnded && c.value.trim().toUpperCase() === codeEnded) && /^[A-Za-z]{2,8}-[A-Za-z2-9]{4}$/.test(c.value.trim()); }
   function referralOff(){
     var c = $('ref-code'); if (!c || typeof REF === 'undefined') return 0;
     var v = c.value.trim();
@@ -4704,10 +4719,10 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
   }
   function refHint(){
     var v = $('ref-code').value.trim(), ok = !v || /^[A-Za-z]{2,8}-[A-Za-z2-9]{4}$/.test(v), h = $('ref-hint');
-    h.textContent = !v ? 'From a friend? New customers get a free Jelly squishy (worth $18) or a free 4-key clicker for the birthday child, their choice.' : ok ? 'Thanks! Your free gift is in your price breakdown.' : 'Codes look like MIA-K7Q2. Please check it, or leave it empty.';
+    h.textContent = !v ? 'From a friend? New customers get a free Jelly squishy (worth $18) or a free 4-key clicker for the birthday child, their choice.' : codeEnded && v.toUpperCase() === codeEnded ? 'This gift link has ended. You can still book as usual.' : ok ? 'Thanks! Your free gift is in your price breakdown.' : 'Codes look like MIA-K7Q2. Please check it, or leave it empty.';
     h.classList.toggle('err', !ok); $('ref-code').toggleAttribute('aria-invalid', !ok);
   }
-  $('ref-code').addEventListener('input', function(){ refHint(); render(false); }); refHint();
+  $('ref-code').addEventListener('input', function(){ refHint(); render(false); checkTeamCode(); }); refHint(); checkTeamCode();
 
 
   // Header "Experiences" menu: closes after choosing a link, on a click elsewhere, or with Escape
