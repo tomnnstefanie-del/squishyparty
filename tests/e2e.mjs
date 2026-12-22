@@ -69,6 +69,7 @@ try {
   await page.fill('#req-address', 'Block B, 1 Example Road'); await page.waitForTimeout(100);
   assert.equal(await page.inputValue('#venue'), 'Block B, 1 Example Road');
   ok('the address typed in the request reaches the plan');
+  assert.ok((await txt('#participants-help')).includes('Minimum 10 people') && (await txt('#pl-extra-sub')).includes('You pay for 12, we bring 13') && (await txt('#breakdown')).includes('1 extra setFree')); ok('the 10-person minimum and the free extra set are shown with the price');
   const pageTotal = (await txt('#total-price')).replace('+', '');
   assert.ok(!/deposit|PayNow/i.test(await txt('#wstep-5'))); ok('the request step has no deposit or PayNow');
   await page.fill('[name=parentName]', 'Sarah Tan');
@@ -92,6 +93,7 @@ try {
   const msgs = sent();
   assert.equal(msgs.length, 1);
   const m = msgs[0];
+  assert.ok(m.text.includes('bring 13 sets') && conf.text.includes('plus 1 extra set, free')); ok('Telegram says to bring 13 sets for 12 people, and the email mentions the free one');
   assert.equal(m.token, 'test:token'); assert.equal(m.chat_id, '4242'); assert.equal(m.parse_mode, 'HTML');
   for (const s of [ref, 'Sarah Tan', '+65 8123 4567', 'sarah@example.com', 'Clubhouse II, function room L2', 'Block B, 1 Example Road, Singapore 123456', '2:00 pm–4:30 pm', '12 participants', 'Duo: Jelly + Crunchy', 'Squishy basket', '×12, Tom &amp; Stefanie: $60.00', 'travel', 'Lift lobby B, level 2'])
     assert.ok(m.text.includes(s), 'message missing: ' + s);
@@ -231,14 +233,23 @@ try {
   assert.equal((await (async () => p2.evaluate(async () => (await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.2.9' }, body: JSON.stringify({ action: 'make-code', name: 'X Y', by: 'T' }) })).status))()), 401);
   { const mp = await browser.newPage(); await mp.route('**/api/admin', (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': '10.0.2.10' } })); await mp.goto(BASE + '/admin.html'); await mp.fill('#ad-pass', 'test-dashboard-pass'); await mp.click('#ad-login button'); await mp.waitForSelector('#ad-body:not([hidden])');
     mp.on('dialog', (dg) => dg.accept('Tester')); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
+    // Pressing twice makes one link; a deleted link is gone and its code gives nothing
+    await mp.fill('#mk-name', 'Twice'); await mp.evaluate(() => { const b = document.querySelector('#mk-form button'); b.click(); b.click(); }); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 2); await mp.waitForTimeout(500); assert.equal(await mp.locator('#mk-list li').count(), 2);
+    const gone = (await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.mk-url').textContent()).split('?ref=')[1];
+    if (process.env.SHOT2) { await mp.locator('#mk-list').scrollIntoViewIfNeeded(); await mp.locator('#mk-list').screenshot({ path: process.env.SHOT2 }); }
+    await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.tb-del').click(); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 1);
+    x = await api({ ...base, referral: { code: gone, partyItem: 'jelly' }, contact: { ...base.contact, parentName: 'Zed Ong', email: 'zed@example.com', phone: '92220009' } }, { 'X-Forwarded-For': '10.0.2.11' }); assert.equal(x.s, 200);
+    assert.ok(sent().find((m) => m.text && m.text.includes(x.b.ref) && m.text.includes('a link you deleted')));
+    assert.ok(!(await (await fetch(BASE + '/api/admin', { headers: { Authorization: 'Bearer test-dashboard-pass', 'X-Forwarded-For': '10.0.2.12' } })).json()).bookings.find((q) => q.ref === x.b.ref).friendSquishy);
     const url = await mp.textContent('#mk-list .mk-url'), code = url.split('?ref=')[1]; assert.match(code, /^CONFETTI-[A-Z2-9]{4}$/); assert.equal(await mp.textContent('#mk-list b'), 'Nadia <b>');
-    if (process.env.SHOT2) { await mp.locator('#mk-form').scrollIntoViewIfNeeded(); await mp.screenshot({ path: process.env.SHOT2 }); } await mp.close();
+    await mp.close();
     const who = { parentName: 'Nadia Tan', email: 'nadia@example.com', phone: '92220001' };
     x = await api({ ...base, contact: { ...base.contact, ...who } }, { 'X-Forwarded-For': '10.0.2.7' }); assert.equal(x.s, 200); // an earlier request that never went ahead
     x = await api({ ...base, referral: { code, partyItem: 'clicker' }, contact: { ...base.contact, ...who } }, { 'X-Forwarded-For': '10.0.2.8' }); assert.equal(x.s, 200);
     const tm = sent().find((m) => m.text && m.text.includes(x.b.ref) && m.text.includes('New Confetti Club request')); assert.ok(tm.text.includes('A link you made for Nadia &lt;b&gt;') && tm.text.includes('4-key NOMI clicker') && tm.text.includes('still counts'));
-    const nb = await (await fetch(BASE + '/api/admin', { headers: { Authorization: 'Bearer test-dashboard-pass', 'X-Forwarded-For': '10.0.2.10' } })).json(); assert.ok(nb.bookings.find((q) => q.ref === x.b.ref).friendSquishy === true && nb.madeCodes[0].requests === 1); }
-  ok('the team can make a referral link for one person, who can use it herself even after a request that never went ahead');
+    const nb = await (await fetch(BASE + '/api/admin', { headers: { Authorization: 'Bearer test-dashboard-pass', 'X-Forwarded-For': '10.0.2.10' } })).json(); assert.ok(nb.bookings.find((q) => q.ref === x.b.ref).friendSquishy === true && nb.madeCodes[0].requests === 1);
+    const nd = await fetch(BASE + '/api/admin', { method: 'POST', headers: { Authorization: 'Bearer test-dashboard-pass', 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.2.12' }, body: JSON.stringify({ action: 'delete-code', code, by: 'T' }) }); assert.equal(nd.status, 409); }
+  ok('the team can make a referral link for one person, who can use it herself even after a request that never went ahead; spare links can be deleted');
 
   // Response times: the Telegram request message has signed "Contacted" / "Confirmed" buttons
   const kb = sent().at(-1).reply_markup.inline_keyboard.flat();

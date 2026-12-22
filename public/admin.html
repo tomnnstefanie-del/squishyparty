@@ -2430,6 +2430,9 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .req-more{grid-column:1/-1}
 #wiz-next-m{white-space:nowrap}
 @media (max-width:640px){.pax-row{flex-wrap:nowrap;padding:14px;gap:8px}.pax-row .counter{gap:6px}.pax-row .counter input{width:56px}}
+.pl-free strong{color:var(--rose)}
+.mk-list .mk-act{display:flex;align-items:center;gap:8px;flex:none}
+.mk-list .tb-del{position:static}
 </style>
 </head>
 <body>
@@ -2797,7 +2800,9 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     (d.madeCodes || []).forEach(function(m){
       var li = el('li'), url = location.origin + '/?ref=' + m.code, t = el('div');
       t.appendChild(el('b', null, m.first)); t.appendChild(el('span', 'mk-url', url)); t.appendChild(el('small', null, 'Made ' + fmtDate(m.at) + ' by ' + m.by + ' · opened ' + m.opens + ' · ' + m.requests + (m.requests === 1 ? ' request' : ' requests')));
-      li.appendChild(t); var cb = btnR('Copy link', function(){ if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copied'; }, function(){ prompt('Copy this link:', url); }); else prompt('Copy this link:', url); }); li.appendChild(cb); mk.appendChild(li);
+      li.appendChild(t); var cb = btnR('Copy link', function(){ if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copied'; }, function(){ prompt('Copy this link:', url); }); else prompt('Copy this link:', url); }); var ac = el('div', 'mk-act'); ac.appendChild(cb);
+      if (!m.requests) ac.appendChild(binBtn('Delete link', m.code, function(){ if (confirm('Delete ' + m.first + '’s link ' + m.code + '?\n\nIt will stop giving the free gift. If you’ve already sent this one, keep it and delete the other.')) post({ action:'delete-code', code:m.code }); }));
+      li.appendChild(ac); mk.appendChild(li);
     });
 
     var rw = $('ad-rewards'); rw.textContent = '';
@@ -2949,11 +2954,11 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
   function byName(){ var v = $('ad-by').value.trim(); if (!v) { v = (prompt('Your name, for the booking history:') || '').trim(); $('ad-by').value = v; try { sessionStorage.setItem('cc-by', v); } catch (e) {} } return v; }
   function post(body, done){
     body.by = body.by || byName(); if (!body.by) return;
-    fetch('/api/admin', { method:'POST', headers:{ Authorization:'Bearer ' + pass, 'Content-Type':'application/json' }, body: JSON.stringify(body) })
+    return fetch('/api/admin', { method:'POST', headers:{ Authorization:'Bearer ' + pass, 'Content-Type':'application/json' }, body: JSON.stringify(body) })
       .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) { alert(j.error || 'Something went wrong.'); return; } if (done) done(j); load(); })
       .catch(function(){ alert('We couldn’t reach the server.'); });
   }
-  $('mk-form').addEventListener('submit', function(e){ e.preventDefault(); var n = $('mk-name'); if (n.value.trim().length < 2) return; post({ action:'make-code', name:n.value.trim() }, function(){ n.value = ''; }); });
+  $('mk-form').addEventListener('submit', function(e){ e.preventDefault(); var n = $('mk-name'), sb = e.target.querySelector('button'); if (sb.disabled || n.value.trim().length < 2) return; var sent = post({ action:'make-code', name:n.value.trim() }, function(){ n.value = ''; }); if (!sent) return; sb.disabled = true; sb.textContent = 'Making…'; sent.then(function(){ sb.disabled = false; sb.textContent = 'Make link'; }); });
   $('ad-reset-counts').addEventListener('click', function(){
     if ((prompt('This clears all QR scans, links opened, visits and store-gift counts. Bookings stay. Type RESET to confirm:') || '').trim() !== 'RESET') return;
     post({ action:'reset-counts', confirm:'RESET' }, function(){ alert('Test counts cleared.'); });
@@ -3205,15 +3210,16 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
   }
   // Test bookings can be removed for good: payments, history and contact details go too. Only a line in Activity is kept.
   // The small bin icon at the top right of each booking card. Built with DOM calls, no innerHTML.
-  function delBtn(b){
+  function delBtn(b){ return binBtn('Delete booking', b.ref, function(){ removeBooking(b); }); }
+  function binBtn(title, what, fn){
     var btn = el('button', 'tb-del'); btn.type = 'button';
-    btn.setAttribute('aria-label', 'Delete booking ' + b.ref); btn.title = 'Delete booking';
+    btn.setAttribute('aria-label', title + ' ' + what); btn.title = title;
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     ['M4 7h16', 'M10 11v6M14 11v6', 'M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12', 'M9 7V4h6v3'].forEach(function(d){
       var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p);
     });
-    btn.appendChild(svg); btn.addEventListener('click', function(){ removeBooking(b); });
+    btn.appendChild(svg); btn.addEventListener('click', fn);
     return btn;
   }
   function removeBooking(b){

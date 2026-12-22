@@ -54,8 +54,10 @@ export default async function handler(req, res) {
     const site = (process.env.SITE_URL || 'https://confetticlub.vercel.app').replace(/\/$/, '');
     const shareCode = makeReferralCode(contact.parentName);
     // Same email or WhatsApp as an earlier booking, or as the family whose code they used? (no accounts needed)
-    const usedCode = data.referral.code ? readReferralCode(data.referral.code) : null;
+    let usedCode = data.referral.code ? readReferralCode(data.referral.code) : null;
     const match = await matchCustomer(contact, usedCode && usedCode.valid ? usedCode.code : '');
+    // A link the team made and then deleted: the code is still signed, but it no longer gives anything
+    if (match && usedCode && usedCode.valid && isTeamCode(usedCode.code) && !match.madeFor) { data.referral.deletedCode = usedCode.code; data.referral.code = ''; usedCode = null; }
     if (match && match.previous.length && !match.teamGift) data.referral.returning = true; // a returning customer isn't on their first party
     const text = buildMessage({ ref, plan: data.plan, contact, price, clientTotalCents: data.clientTotalCents, referral: data.referral, shareCode, site, corporate: data.corporate, match });
     const buttonUrl = whatsappLink(contact.phone, customerGreeting({ ref, plan: data.plan, contact }));

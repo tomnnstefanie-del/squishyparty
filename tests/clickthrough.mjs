@@ -43,6 +43,12 @@ async function run(label, width, setup){
   await f.click(next); ok('a topped-up plan can go on', await vis('#wstep-3')); await f.click('#wiz-back');
   await people(11); ok('changing the plan asks again', await vis('#min-warn') && !(await vis('#topup-row'))); await people(10); await f.click('#topup-undo'); ok('other options can be reopened', await vis('#min-warn'));
   await f.click('#min-more'); ok('taking the offer adds 6-key clickers', (await txt('#exp-total'))==='$510.00' && await f.isChecked('[name=clicker][value="6"]') && await f.isChecked('[name=activity][value=both]') && !(await vis('#min-warn')));
+  await f.click('.act-tile:has(input[value=squishy])'); await f.click('.exp-tile:has(input[value=both])');
+  await f.click('label[for=table-rent]'); ok('the table counts towards the activity total: 10 on Duo is $470', (await txt('#exp-total'))==='$470.00' && await vis('#min-warn')); await f.click('label[for=table-rent]');
+  ok('10 on Duo: offers the squishy basket for exactly $500', (await txt('#min-more-t'))==='Add the squishy basket for everyone' && (await txt('#min-more-s'))==='$500 in total');
+  await f.click('#min-more'); ok('the basket brings the activity total to $500 and clears the minimum', await f.isChecked('#goodie') && (await txt('#exp-total'))==='$500.00' && (await txt('#total-price'))==='$500.00' && !(await vis('#min-warn')));
+  await f.click('label[for=goodie]'); ok('taking the basket off brings the minimum back', !(await f.isChecked('#goodie')) && (await txt('#exp-total'))==='$450.00' && await vis('#min-warn'));
+  await f.click('.act-tile:has(input[value=both])');
   await f.click('.exp-tile:has(input[value=both])'); await f.click('.nomi-size:has(input[value="4"])');
   await f.click('.act-tile:has(input[value=both])'); await f.evaluate(()=>{ const i=document.getElementById('participants'); i.value='15'; i.dispatchEvent(new Event('input',{bubbles:true})); });
   const tb=await txt('#total-price'); await f.click('label.addon'); await p.waitForTimeout(200); ok('squishy basket add-on toggles and adds to the total', await f.isChecked('#goodie') && (await txt('#total-price'))!==tb);

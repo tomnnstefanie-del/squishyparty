@@ -213,7 +213,7 @@
 
   function foundation(s){
     var items = baseItems(s);
-    if (toppedUp(s)) items.push({label:'Minimum spend top-up', sub:'Top-up to our ' + short(MIN_SPEND) + ' minimum spend', cents:MIN_SPEND - diyCents(s), ic:'i-users'});
+    if (toppedUp(s)) items.push({label:'Minimum spend top-up', sub:'Top-up to our ' + short(MIN_SPEND) + ' minimum spend', cents:MIN_SPEND - spendCents(s), ic:'i-users'});
     return items;
   }
   function baseItems(s){
@@ -261,26 +261,30 @@
     return {found:f, partners:partners, pending:pending, total:sum};
   }
 
-  /* Minimum spend: the DIY activity plus travel & set-up must reach $500 (owner, 21 Dec 2026). Add-ons don't count and
+  /* Minimum spend: the DIY activity, travel & set-up and our own add-ons must reach $500 (owner, 21 Dec 2026). Partner add-ons don't count and
      it's before any offer. A smaller plan can add more, add people, or pay the minimum (a top-up line). The top-up is
      agreed for one exact plan (topUpFor): change the plan and it's asked again. The server checks the same rule. */
-  function planKey(s){ return [s.participants, s.activity, s.experience, s.clicker].join('|'); }
+  function planKey(s){ return [s.participants, s.activity, s.experience, s.clicker].concat(ours(s).sort()).join('|'); }
   function toppedUp(s){ return belowMin(s) && s.topUpFor === planKey(s); }
-  function diyCents(s){ return baseItems(s).reduce(function(a, i){ return a + i.cents; }, 0); }
-  function belowMin(s){ return diyCents(s) < MIN_SPEND; }
+  // Our own add-ons (squishy basket, table) count; partner add-ons don't (owner, 23 Dec 2026)
+  var OURS = ['t-goodie','t-table'];
+  function ours(s){ return s.selected.filter(function(id){ return OURS.indexOf(id) >= 0; }); }
+  function spendCents(s){ return baseItems(s).reduce(function(a, i){ return a + i.cents; }, 0) + ours(s).reduce(function(a, id){ return a + costFor(BYID[id], s); }, 0); }
+  function belowMin(s){ return spendCents(s) < MIN_SPEND; }
   function minPeople(s){ for (var n = MIN_PAX; n < 60; n++) if (!belowMin(Object.assign({}, s, {participants:n}))) return n; return 60; }
   // The cheapest single change that reaches the minimum for the same number of people: add the other activity, or a step up.
   function minOffer(s){
     var best = null;
-    function consider(ch, text){ var t = Object.assign({}, s, ch), c = diyCents(t); if (c >= MIN_SPEND && (!best || c < best.cents)) best = {set:{activity:t.activity, experience:t.experience, clicker:t.clicker}, text:text, cents:c}; }
+    function consider(ch, text){ var t = Object.assign({}, s, ch), c = spendCents(t); if (c >= MIN_SPEND && (!best || c < best.cents)) best = {set:{activity:t.activity, experience:t.experience, clicker:t.clicker}, basket:!!ch.selected, text:text, cents:c}; }
     var sizes = Object.keys(CLICKER).map(Number), exps = ['jelly','crunchy','both'];
+    if (s.selected.indexOf('t-goodie') < 0) consider({selected:s.selected.concat('t-goodie')}, 'Add the squishy basket for everyone');
     if (s.activity === 'squishy') sizes.forEach(function(k){ consider({activity:'both', clicker:k}, 'Add ' + k + '-key clickers for everyone'); });
     if (s.activity === 'clicker') exps.forEach(function(e){ consider({activity:'both', experience:e}, 'Add ' + EXP[e].short + ' squishies for everyone'); });
     if (s.clicker) sizes.forEach(function(k){ if (k > s.clicker) consider({clicker:k}, 'Switch to ' + k + '-key clickers'); });
     if (hasSq(s)) exps.forEach(function(e){ if (EXP[e].pax > EXP[s.experience].pax) consider({experience:e}, 'Upgrade to ' + EXP[e].short); });
     return best;
   }
-  function minFor(s){ return (hasSq(s) ? EXP[s.experience].short : '') + (s.clicker ? (hasSq(s) ? ' + ' : '') + s.clicker + '-key clickers' : ''); }
+  function minFor(s){ return (hasSq(s) ? EXP[s.experience].short : '') + (s.clicker ? (hasSq(s) ? ' + ' : '') + s.clicker + '-key clickers' : '') + ours(s).map(function(id){ return id === 't-table' ? ' + table' : ' + squishy basket'; }).join(''); }
 
   /* ================= PARTNER CARDS (built once) ================= */
   var cardEls = {};
@@ -1290,11 +1294,11 @@
     var fl = $('exp-feats'); fl.textContent = '';
     [dup ? 'Two squishies each' : 'One ' + exp0.name + ' squishy each', 'Take-home squishy capsule', 'DIY rhinestone stickers', '45 minutes of guided play', 'Birthday Girl sash & tiara to wear on the day'].concat(s.clicker ? ['A NOMI clicker keychain each (' + s.clicker + ' keys)'] : []).forEach(function(t){ var li = el('li'); li.appendChild(icon('i-check')); li.appendChild(document.createTextNode(t)); fl.appendChild(li); });
     var sq = hasSq(s), w2 = $('wstep-2'); w2.classList.toggle('is-clicker', !sq); w2.classList.toggle('has-clicker', !!s.clicker);
-    var expSum = (sq ? exp0.pax * n + CONTAINER * n : 0) + (s.clicker ? CLICKER[s.clicker] * n : 0) + logistics(s.participants);
-    if (toppedUp(s)) expSum = MIN_SPEND;
+    var expSum = toppedUp(s) ? MIN_SPEND : spendCents(s); // includes the squishy basket and table
     put('pl-logistics', money(logistics(s.participants))); put('pl-logistics-sub', s.participants >= BIG_PAX ? 'Up to 2 hours on site. $300 for ' + BIG_PAX + ' or more participants (a bigger team).' : 'Up to 2 hours on site. Included once in every booking.');
     put('clicker-quantity', s.clicker ? n + ' keychains × ' + short(CLICKER[s.clicker]) + ' (' + s.clicker + ' keys)' : '');
     put('clicker-price', s.clicker ? money(CLICKER[s.clicker] * n).replace('.00','') : '');
+    put('pl-extra-sub', 'You pay for ' + n + ', we bring ' + (n + 1) + '. Same activity, for anyone to use.');
     put('pl-n', n); put('pl-diy', money((exp0.pax + CONTAINER) * n));
     put('pl-sub', short(exp0.pax) + ' ' + (dup ? 'Duo' : exp0.name) + ' + $2 squishy capsule, per person' + (s.participants < MIN_PAX ? ' (minimum 10)' : ''));
     $('exp-panel').classList.toggle('is-duo', dup);
@@ -1308,13 +1312,13 @@
     put('tier-note', 'Minimum spend ' + short(MIN_SPEND) + ', including travel & set-up. For ' + minFor(s) + ', that’s ' + need + ' or more participants.');
     $('tier-note').hidden = low; $('min-warn').hidden = !low || toppedUp(s); $('topup-row').hidden = !toppedUp(s);
     if (low) {
-      var gap = short(MIN_SPEND - diyCents(s)), offer = minOffer(s);
+      var gap = short(MIN_SPEND - spendCents(s)), offer = minOffer(s);
       put('min-warn-text', 'Minimum ' + short(MIN_SPEND) + ' needed');
       $('min-more').hidden = !offer;
       if (offer) { put('min-more-t', offer.text); put('min-more-s', short(offer.cents) + ' in total'); }
-      put('min-fix-t', 'Change to ' + need + ' participants'); put('min-fix-s', short(diyCents(Object.assign({}, s, {participants:need}))) + ' in total'); $('min-fix').dataset.n = need;
+      put('min-fix-t', 'Change to ' + need + ' participants'); put('min-fix-s', short(spendCents(Object.assign({}, s, {participants:need}))) + ' in total'); $('min-fix').dataset.n = need;
       put('min-keep-s', short(MIN_SPEND) + ' in total, including a ' + gap + ' top-up');
-      put('topup-amt', money(MIN_SPEND - diyCents(s)));
+      put('topup-amt', money(MIN_SPEND - spendCents(s)));
     }
 
     // step 3: suggested add-ons are marked on the vendor cards (see syncStores)
@@ -1337,10 +1341,13 @@
     put('squishy-count', s.participants * (s.activity === 'clicker' ? 1 : exp.per) + (s.activity === 'both' ? s.participants : 0)); put('squishy-unit', s.activity === 'clicker' ? 'clickers' : s.activity === 'both' ? 'items to make' : 'squishies'); put('partner-count', s.selected.length);
     var bd = $('breakdown'); bd.textContent = '';
     function row(dt, dd, cls, ddcls){ var d = el('div', cls); d.appendChild(el('dt', null, dt)); d.appendChild(el('dd', ddcls, dd)); bd.appendChild(d); }
+    var ownP = T.partners.filter(function(x){ return OURS.indexOf(x.p.id) >= 0; }), others = T.partners.filter(function(x){ return OURS.indexOf(x.p.id) < 0; }), own = T.found.concat(ownP).reduce(function(a, f){ return a + f.cents; }, 0);
     bd.appendChild(el('div','grp','Main activity'));
-    row('DIY activity total', money(T.found.reduce(function(a, f){ return a + f.cents; }, 0)));
+    row('DIY activity total', money(own));
     T.found.forEach(function(f){ row(f.sub, money(f.cents), 'bd-sub'); });
-    if (T.partners.length) { bd.appendChild(el('div','grp','Partner services')); T.partners.forEach(function(x){ row((x.p.cat === 'cake' ? x.p.vendor + ': ' + x.p.name : x.p.name) + (x.p.basis === 'child' || x.p.basis === 'pax' ? ', ' + x.qty : '') + (x.p.status === 'demo' ? ' (demo price)' : ''), x.cents == null ? 'On quote' : money(x.cents), null, x.cents == null ? 'pend' : null); }); }
+    ownP.forEach(function(x){ row(x.p.name + (x.p.basis === 'child' ? ', ' + x.qty : ''), money(x.cents), 'bd-sub'); });
+    row('1 extra set', 'Free', 'bd-sub');
+    if (others.length) { bd.appendChild(el('div','grp','Partner services')); others.forEach(function(x){ row((x.p.cat === 'cake' ? x.p.vendor + ': ' + x.p.name : x.p.name) + (x.p.basis === 'child' || x.p.basis === 'pax' ? ', ' + x.qty : '') + (x.p.status === 'demo' ? ' (demo price)' : ''), x.cents == null ? 'On quote' : money(x.cents), null, x.cents == null ? 'pend' : null); }); }
     $('pending-note').hidden = !T.pending.length || !shown;
     if (T.pending.length) put('pending-note', 'Not yet in your total: ' + T.pending.map(function(p){ return p.vendor + ' ' + p.name; }).join(', ') + '. Cake prices depend on size and flavour, so we add it to your quotation.');
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
@@ -1385,9 +1392,9 @@
     var rv = $('review-list'); rv.textContent = '';
     function rrow(a, b2, cls){ var d = el('div', cls); d.appendChild(el('dt', null, a)); if (b2 != null) d.appendChild(el('dd', null, b2)); rv.appendChild(d); }
     rrow('Main activity', null, 'grp');
-    rrow('DIY activity total: ' + actName(s) + ', ' + s.participants + ' participants', money(T.found.reduce(function(a, f){ return a + f.cents; }, 0)), 'rv-main');
-    T.found.forEach(function(f){ rrow(f.sub, money(f.cents), 'rv-sub'); });
-    if (T.partners.length) { rrow('Add-ons', null, 'grp'); T.partners.forEach(function(x){ var cs = x.p.custom ? customSummary(x.p.g || x.p.id) : ''; rrow((x.p.cat === 'cake' ? x.p.vendor + ': ' + x.p.name : x.p.name) + (x.p.status === 'demo' ? ' (demo price)' : '') + (cs ? ' · ' + cs : ''), x.cents == null ? 'On quote' : money(x.cents)); }); }
+    rrow('DIY activity total: ' + actName(s) + ', ' + s.participants + ' participants', money(own), 'rv-main');
+    T.found.forEach(function(f){ rrow(f.sub, money(f.cents), 'rv-sub'); }); ownP.forEach(function(x){ rrow(x.p.name, money(x.cents), 'rv-sub'); });
+    if (others.length) { rrow('Add-ons', null, 'grp'); others.forEach(function(x){ var cs = x.p.custom ? customSummary(x.p.g || x.p.id) : ''; rrow((x.p.cat === 'cake' ? x.p.vendor + ': ' + x.p.name : x.p.name) + (x.p.status === 'demo' ? ' (demo price)' : '') + (cs ? ' · ' + cs : ''), x.cents == null ? 'On quote' : money(x.cents)); }); }
     put('review-total', money(T.total) + (T.pending.length ? '+' : ''));
     put('review-note', T.pending.length ? 'Cake prices are added to your quotation.' : '');
     put('mobile-caption', shown ? s.participants + ' participants · ' + actShort(s) + ' · ' + s.selected.length + ' add-on' + (s.selected.length === 1 ? '' : 's') : 'Your estimate starts at step 2');
@@ -1429,6 +1436,7 @@
   $('min-more').addEventListener('click', function(){
     var o = minOffer(S); if (!o) return;
     ['activity','experience','clicker'].forEach(function(k){ var r = form.querySelector('[name="' + k + '"][value="' + o.set[k] + '"]'); if (r) r.checked = true; });
+    if (o.basket) S.selected.push('t-goodie');
     minDone('upgrade', function(){ return o.text + '.'; });
   });
   $('min-keep').addEventListener('click', function(){ S.topUpFor = planKey(S); minDone('top_up', function(){ return 'Plan kept at the ' + short(MIN_SPEND) + ' minimum.'; }); });
@@ -1854,10 +1862,11 @@
     rateRow(rl, 'Duo', 'One Jelly and one Crunchy each', short(EXP.both.pax), 'Best value');
     rateRow(rl, 'Take-home squishy capsule', 'Decorated with rhinestone stickers', '+' + short(CONTAINER));
     rateRow(rx, 'NOMI clicker keychain', 'By base size, 4 to 9 keys', short(CLICKER[4]) + '–' + short(CLICKER[9]));
+    rateRow(rl, '1 extra set', 'With every booking: pay for ' + MIN_PAX + ', we bring ' + (MIN_PAX + 1), 'Free');
     rateRow(rx, 'Your logo on the capsule stickers', null, 'In your quote');
     rateRow(rx, 'Extra hosts for bigger groups', null, 'In your quote');
     rateRow(rx, 'Travel & set-up', 'Once per event, up to 2 hours on site. ' + short(LOGISTICS_BIG) + ' for ' + BIG_PAX + ' or more participants', short(LOGISTICS));
-    var n = 30; put('rate-example', 'Example: Duo for ' + n + ' people = ' + short((EXP.both.pax + CONTAINER) * n + LOGISTICS) + ' in total. Minimum spend ' + short(MIN_SPEND) + ' per booking, including travel & set-up (add-ons not counted), and at least ' + MIN_PAX + ' participants; up to 60 per session, ask us about bigger groups.');
+    var n = 30; put('rate-example', 'Example: Duo for ' + n + ' people = ' + short((EXP.both.pax + CONTAINER) * n + LOGISTICS) + ' in total. Minimum spend ' + short(MIN_SPEND) + ' per booking, including travel & set-up (partner add-ons not counted), and at least ' + MIN_PAX + ' participants; up to 60 per session, ask us about bigger groups.');
   })();
   // "Plan your company event" opens the same planner with "A company" already chosen in the Request step,
   // so companies get the same email code and confirmation email as everyone else.

@@ -1787,3 +1787,6 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .req-more{grid-column:1/-1}
 #wiz-next-m{white-space:nowrap}
 @media (max-width:640px){.pax-row{flex-wrap:nowrap;padding:14px;gap:8px}.pax-row .counter{gap:6px}.pax-row .counter input{width:56px}}
+.pl-free strong{color:var(--rose)}
+.mk-list .mk-act{display:flex;align-items:center;gap:8px;flex:none}
+.mk-list .tb-del{position:static}

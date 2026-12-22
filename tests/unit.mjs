@@ -359,7 +359,7 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     const old = dateOK(); old.plan = { ...old.plan, participants: 12, activity: 'clicker', clicker: 3 };
     assert.equal(validateRequest(old, { revisionOf: { plan: { clicker: 3 } } }).plan.clicker, 3); // but an older booking can still be revised
   });
-  t('minimum spend is $500 with travel & set-up; add-ons don’t count', () => {
+  t('minimum spend is $500 with travel & set-up; our basket and table count, partner add-ons don’t', () => {
     const mk = (activity, experience, clicker, participants) => ({ participants, activity, experience, wax: false, clicker, addons: [] });
     const need = { 'squishy both 0': 12, 'squishy crunchy 0': 18, 'squishy jelly 0': 20, 'clicker both 4': 27, 'clicker both 5': 22, 'clicker both 6': 20, 'clicker both 8': 18, 'clicker both 9': 16 };
     for (const [k, n] of Object.entries(need)) {
@@ -371,6 +371,11 @@ console.log('referrals (friend gets a free jelly squishy, no database)');
     const kept = priceRequest({ ...mk('squishy', 'jelly', 0, 10), topUp: true, addons: ['js-photo-1'] }); // the add-on is on top of the minimum
     assert.ok(kept.squishyCents === 50000 && kept.topUpCents === 17000 && kept.totalCents === 65000);
     assert.equal(priceRequest({ ...mk('squishy', 'both', 0, 12), topUp: true }).squishyCents, 51000); // never added when it's already met
+    const own = (n, addons, topUp = false) => ({ ...mk('squishy', 'both', 0, n), addons, topUp });
+    assert.equal(minSpendError(own(10, ['t-goodie'])), null); // 10 on Duo ($450) + basket ($50) = $500
+    assert.ok(minSpendError(own(10, ['t-table'])) && minSpendError(own(10, ['js-photo-1'])) && !minSpendError(own(11, ['t-table']))); // $470, partner extra, $500
+    const tk = priceRequest(own(10, ['t-table'], true)); assert.ok(tk.topUpCents === 3000 && tk.totalCents === 50000);
+    const v = dateOK(); v.plan = { ...v.plan, participants: 10, activity: 'squishy', experience: 'both', clicker: 0, addons: ['t-goodie'] }; assert.equal(priceRequest(validateRequest(v).plan).totalCents, 50000);
     const both = (e) => [4, 5, 6, 8, 9].map((c) => minPeople(mk('both', e, c, 10)));
     assert.deepEqual(both('both'), [10, 10, 10, 10, 10]); assert.deepEqual(both('jelly'), [12, 11, 10, 10, 10]); assert.deepEqual(both('crunchy'), [11, 10, 10, 10, 10]);
     // The FAQ says the same numbers

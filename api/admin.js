@@ -16,7 +16,7 @@
 // Wrong passwords are counted per address in the database (10 per 15 minutes), so guessing is slow on every instance.
 import crypto from 'node:crypto';
 import { clientIp, limiter, fail, HttpError, readJson, assertSameOrigin } from '../lib/http.js';
-import { readStats, markStatus, tooManyFailures, validStatus, saveSettings, deleteBooking, resetCounts, createTeamCode } from '../lib/stats.js';
+import { readStats, markStatus, tooManyFailures, validStatus, saveSettings, deleteBooking, resetCounts, createTeamCode, deleteTeamCode } from '../lib/stats.js';
 import { addPayment, reversePayment, createRevision, stepRevision, handleChange, getFull, paidCents, cleanBy, BookingError } from '../lib/bookings.js';
 import { validateRequest } from '../lib/validate.js';
 import { ADDON_LIST, EXP_NAME, activityName } from '../lib/pricing.js';
@@ -94,6 +94,11 @@ export default async function handler(req, res) {
       const by = cleanBy(b.by); if (!by) throw new HttpError(400, 'Please add your name, for the record.');
       const r = await createTeamCode(b.name, by); if (r.error) throw new HttpError(r.status, r.error);
       return res.status(200).json({ ok: true, code: r.code });
+    }
+    if (b.action === 'delete-code') {
+      if (!cleanBy(b.by)) throw new HttpError(400, 'Please add your name, for the record.');
+      const r = await deleteTeamCode(String(b.code || '').slice(0, 16)); if (r.error) throw new HttpError(r.status, r.error);
+      return res.status(200).json({ ok: true, deleted: r.deleted });
     }
     const ref = String(b.ref || '');
     if (!REF.test(ref)) throw new HttpError(400, 'Please refresh and try again.');
