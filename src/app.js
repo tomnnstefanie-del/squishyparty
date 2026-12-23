@@ -35,6 +35,8 @@
   // Launch-party QR gift (/gift) and a friend's referral: the family chooses a Jelly squishy or a NOMI clicker,
   // whatever activity they book (owner, 22 Dec 2026). We bring it to their party.
   // The free clicker is the size they chose (owner, 23 Dec 2026); 4 keys with squishies only. Same as giftItemName in lib/gift.js
+  // Real photos of the 4, 8 and 9-key clickers; 5 and 6 keys show the 4-key one until there are photos of them
+  var CLICKER_PIC = { 4:'img/nomi/clicker-4.webp', 8:'img/nomi/clicker-8.webp', 9:'img/nomi/clicker-9.webp' };
   function giftName(item, s){ return item === 'clicker' ? (s.clicker || 4) + '-key NOMI clicker' : 'Jelly squishy'; }
   function giftOpts(){ return ['jelly','clicker']; }
   function giftPickItem(){ var o = giftOpts(), p = document.querySelector('[name=giftPick]:checked'); return p && o.indexOf(p.value) >= 0 ? p.value : o[0]; }
@@ -209,7 +211,7 @@
   function mins(t){ if (!t) return null; var a = t.split(':'); return (+a[0]) * 60 + (+a[1]); }
 
   /* ================= STATE ================= */
-  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:4, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
+  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:9, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
 
   function foundation(s){
     var items = baseItems(s);
@@ -1355,6 +1357,7 @@
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
     if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? giftName(fItem, s) + (fItem === 'jelly' ? ' (worth $18)' : '') + ' for the birthday child' : pItem ? '1 free ' + giftName(pItem, s) : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
     var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', giftName('clicker', s)); put('gift-pick-size', s.clicker ? 'The size you book' : 'Clicker keychain'); put('gift-pick-sub', (fItem ? 'For the birthday child, on us.' : 'One free gift, on us.') + ' Tap to pick one.');
+      var gc = $('gift-img-clicker'), pic = CLICKER_PIC[s.clicker] || CLICKER_PIC[4]; if (!gp.hidden && gc.getAttribute('src') !== pic) gc.src = pic;
       var gj = $('gift-img-jelly'), jt = document.querySelector('.exp-tile input[value="jelly"]'), ji = jt && jt.parentNode.querySelector('img'); if (ji && !gj.getAttribute('src')) gj.src = ji.src; }
     var totalTxt = shown ? money(T.total) + (T.pending.length ? '+' : '') : '—', off = shown ? referralOff() : 0;
     // The capsule QR or store gift A: show $10 off (the server still prices the full amount; we take it off the quotation)
@@ -1386,7 +1389,7 @@
     if ($('tpl-grid').childNodes.length) drawInvite();
 
     // request step: fields prefilled from the plan (kept in sync both ways)
-    [['req-date', s.date], ['req-time', s.time], ['req-end', s.end], ['req-address', s.venue], ['req-spot', s.spot], ['req-postal', s.postal]].forEach(function(p){ var e = $(p[0]); if (e && document.activeElement !== e && e.value !== (p[1] || '')) e.value = p[1] || ''; if (e) e.classList.toggle('prefilled', !!e.value); });
+    [['req-date', s.date], ['req-time', s.time], ['req-end', s.end], ['req-address', s.venue], ['req-spot', s.spot], ['req-postal', s.postal]].forEach(function(p){ var e = $(p[0]); if (e && document.activeElement !== e && e.value !== (p[1] || '')) e.value = p[1] || ''; if (e) e.classList.toggle('prefilled', !!e.value); }); if (window.syncDateFace) window.syncDateFace();
 
     // plan review (request step) + mobile
     put('recap-total', money(T.total) + (T.pending.length ? '+' : ''));
@@ -1420,7 +1423,7 @@
     $('time-warn').hidden = S.timeOk; var ei = $('end'); if (S.timeOk) ei.removeAttribute('aria-invalid'); else ei.setAttribute('aria-invalid','true');
     put('time-hint', ok ? lengthLabel(S.length) + ' · Singapore time' : 'Singapore time');
     S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
-    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 4); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
+    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 9); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
   }
   form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie' || e.target.id === 'table-rent') return; readForm(); render(false); });
   form.addEventListener('change', function(e){
@@ -1754,6 +1757,59 @@
       b.addEventListener('click', function(e){ e.preventDefault(); open(f); });
     });
     syncFaces();
+  })();
+  /* Party date: a calendar that scrolls month by month from today, the year in each heading, so nobody types one (owner,
+     24 Dec 2026). Up to 18 months ahead, like the server. The real <input type="date"> stays underneath with the value. */
+  (function(){
+    var i = $('req-date'), w = $('req-date-wrap'), pop = null, DAY = 864e5;
+    var iso = function(t){ return new Date(t).toISOString().slice(0, 10); }, at = function(s){ return Date.parse(s + 'T00:00:00Z'); };
+    var fmt = function(t, o){ o.timeZone = 'UTC'; return new Date(t).toLocaleDateString('en-SG', o); };
+    var long = function(s){ return fmt(at(s), {weekday:'long', day:'numeric', month:'long', year:'numeric'}); };
+    var b = el('button', 'tp-face'); b.type = 'button'; b.id = 'req-date-btn'; b.appendChild(el('span', null, 'Choose a date')); b.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>');
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+    i.classList.add('tp-native'); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); w.insertBefore(b, i);
+    function sync(){ b.firstChild.textContent = i.value ? fmt(at(i.value), {weekday:'short', day:'numeric', month:'short', year:'numeric'}) : 'Choose a date'; b.classList.toggle('empty', !i.value); b.setAttribute('aria-label', 'Party date: ' + (i.value ? long(i.value) : 'not chosen yet') + '. Open the calendar'); }
+    window.syncDateFace = sync; i.addEventListener('input', sync);
+    function close(back){ if (!pop) return; pop.remove(); pop = null; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) b.focus(); }
+    function outside(e){ if (pop && !w.contains(e.target)) close(false); }
+    function open(){
+      var today = iso(Date.now() + 8 * 36e5), mx = new Date(); mx.setUTCMonth(mx.getUTCMonth() + 18); var max = iso(mx); // Singapore's date
+      pop = el('div', 'tp-pop dp-pop'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose the party date');
+      var jump = el('div', 'dp-jump'), wk = el('div', 'dp-week'), list = el('div', 'dp-list'), last = '';
+      jump.setAttribute('role', 'group'); jump.setAttribute('aria-label', 'Go to a month'); wk.setAttribute('aria-hidden', 'true');
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){ wk.appendChild(el('span', null, d)); });
+      for (var m = at(today.slice(0, 7) + '-01'); iso(m) <= max; ) {
+        var d0 = new Date(m), next = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1), sec = el('div', 'dp-month'), grid = el('div', 'dp-grid'), y = String(d0.getUTCFullYear());
+        sec.appendChild(el('p', 'dp-h', fmt(m, {month:'long', year:'numeric'}))); 
+        for (var t = m; t < next; t += DAY) {
+          var s = iso(t), c = el('button', 'dp-day', String(new Date(t).getUTCDate())); c.type = 'button'; c.dataset.d = s; c.tabIndex = -1; c.setAttribute('aria-label', long(s));
+          if (t === m) c.style.gridColumnStart = d0.getUTCDay() + 1;
+          if (s < today || s > max) c.disabled = true; if (s === today) c.classList.add('today'); if (s === i.value) { c.classList.add('on'); c.setAttribute('aria-pressed', 'true'); }
+          grid.appendChild(c);
+        }
+        sec.appendChild(grid); list.appendChild(sec);
+        if (y !== last) { jump.appendChild(el('span', 'dp-year', y)); last = y; }
+        var j = el('button', 'dp-chip', fmt(m, {month:'short'})); j.type = 'button'; j.setAttribute('aria-label', fmt(m, {month:'long', year:'numeric'})); j._sec = sec; sec._chip = j; jump.appendChild(j);
+        m = next;
+      }
+      pop.appendChild(jump); pop.appendChild(wk); pop.appendChild(list); w.appendChild(pop); b.setAttribute('aria-expanded', 'true');
+      function top(sec){ return sec.offsetTop - list.offsetTop; }
+      function mark(){ var cur = null; [].forEach.call(list.children, function(x){ if (top(x) <= list.scrollTop + 60) cur = x; }); [].forEach.call(jump.children, function(x){ x.classList.toggle('on', !!cur && x === cur._chip); }); if (cur) jump.scrollLeft = cur._chip.offsetLeft - jump.offsetLeft - (jump.clientWidth - cur._chip.offsetWidth) / 2; }
+      function focusDay(s){ var c = list.querySelector('[data-d="' + s + '"]:not([disabled])'); if (!c) return; list.querySelectorAll('[tabindex="0"]').forEach(function(x){ x.tabIndex = -1; }); c.tabIndex = 0; c.focus({preventScroll:true}); var r = c.getBoundingClientRect(), q = list.getBoundingClientRect(); if (r.top < q.top + 36) list.scrollTop -= q.top + 36 - r.top; else if (r.bottom > q.bottom) list.scrollTop += r.bottom - q.bottom + 6; }
+      list.addEventListener('scroll', mark);
+      jump.addEventListener('click', function(e){ var x = e.target.closest('.dp-chip'); if (x) list.scrollTop = top(x._sec); });
+      list.addEventListener('click', function(e){ var c = e.target.closest('.dp-day'); if (!c || c.disabled) return; i.value = c.dataset.d; i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); sync(); close(true); });
+      pop.addEventListener('keydown', function(e){
+        if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+        var n = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], c = document.activeElement; if (n && c.dataset.d) { e.preventDefault(); focusDay(iso(at(c.dataset.d) + n * DAY)); }
+      });
+      document.addEventListener('mousedown', outside, true);
+      var start = i.value >= today && i.value <= max ? i.value : today, first = list.querySelector('[data-d="' + start + '"]'); list.scrollTop = top(first.closest('.dp-month')); mark(); focusDay(start);
+      // Bring the whole calendar into view, above the price bar on phones
+      var bar = document.querySelector('.wiz-bar'), low = (bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : window.innerHeight) - 20, over = pop.getBoundingClientRect().bottom - low; if (over > 0) window.scrollBy({top:over});
+    }
+    b.addEventListener('click', function(){ if (pop) close(true); else open(); });
+    sync();
   })();
   /* ---------- Email (no code: owner, 3 Dec 2026, the quotation is emailed here) ---------- */
   function normEmail(v){ return String(v || '').trim().toLowerCase(); }
