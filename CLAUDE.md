@@ -70,8 +70,8 @@ All must pass. Then confirm `public/index.html` and `lib/catalogue.js` changed o
 
 ## Workflow
 1. Work on a branch, never directly on `main`.
-2. Push the branch: Vercel creates a private **preview URL**. Check it on a phone.
-3. Merge to `main` only when the owner has approved the preview. That deploys to production.
+2. Push the branch: Vercel creates a private **preview URL** (check it on a phone), and GitHub runs `npm run check` by itself (`.github/workflows/ci.yml`, a few minutes). It must be green.
+3. Merge to `main` through a pull request, only when the owner has approved the change and the check is green. That deploys to production. Don't push straight to `main`: the owner's account can bypass GitHub's rule, so nothing stops you.
 4. To undo a bad release: Vercel → Deployments → previous deployment → Promote.
 
 ## Secrets and safety
