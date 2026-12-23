@@ -1,13 +1,14 @@
 // /api/status?ref=SP-…&s=contacted|confirmed|paid|v0-v9&t=…  (the buttons on the Telegram request message)
 // GET shows a Confirm page; the POST from that page records the step, with who did it. "Deposit paid" and
 // "Paid in full" are payments: the page asks for the amount received and records it in the ledger (lib/bookings.js).
-import { checkStatusToken } from '../lib/status-link.js';
+import { checkStatusToken, statusLink } from '../lib/status-link.js';
 import { markStatus, shareCodeOf, statsConfigured } from '../lib/stats.js';
 import { afterPartyMessage } from '../lib/telegram.js';
+import { dueOf } from '../lib/costs.js';
 import { addPayment, getFull, paidCents, cleanBy, BookingError } from '../lib/bookings.js';
 
 const REF = /^SP-\d{6}-[0-9A-F]{4}$/;
-const LABEL = { contacted: 'contacted', confirmed: 'deposit paid', paid: 'paid in full', rebook: 'asked about next year' };
+const LABEL = { contacted: 'contacted', confirmed: 'deposit paid', paid: 'paid in full', rebook: 'asked about next year', thanked: 'after-party message sent' };
 const PAY = { confirmed: 'deposit', paid: 'payment' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const sgTime = (iso) => new Date(iso).toLocaleString('en-SG', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -56,6 +57,7 @@ function afterPage(res, ref, f, shareCode) {
 <label>Message<textarea id="msg" rows="16" style="${INPUT};font-size:1rem;line-height:1.45"></textarea></label></div>
 <a id="go" target="_blank" rel="noopener" style="display:block;font-weight:700;font-size:1.05rem;padding:14px 28px;border-radius:999px;background:#e2335a;color:#fff;text-decoration:none">Open in WhatsApp</a>
 <p style="color:#6b6f8f;font-size:.9rem">Words between *stars* show in bold on WhatsApp. Nothing is sent until you press send there.</p>
+<p><a href="${esc(statusLink('', ref, 'thanked'))}" style="font-weight:700;color:#2734c4">✅ Sent it? Mark it done</a></p>
 <script>var D=${data},c=document.getElementById('child'),m=document.getElementById('msg'),g=document.getElementById('go');
 function link(){g.href='https://wa.me/'+D.phone+'?text='+encodeURIComponent(m.value)}
 function fill(){var n=c.value.trim();m.value=n?D.named.split(D.mark).join(n):D.plain;link()}
@@ -89,8 +91,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       let extra = '', pay = null;
       if (PAY[s]) {
-        const f = await getFull(ref), paid = paidCents(f.payments), balance = f.booking.totalCents - paid;
-        extra = `<p style="color:#454a6b">Booking total ${dollars(f.booking.totalCents)}${paid ? ` · received so far ${dollars(paid)} · balance ${dollars(balance)}` : ''}</p>`;
+        const f = await getFull(ref), paid = paidCents(f.payments), balance = dueOf(f.booking) - paid;
+        extra = `<p style="color:#454a6b">Booking total ${dollars(dueOf(f.booking))}${paid ? ` · received so far ${dollars(paid)} · balance ${dollars(balance)}` : ''}</p>`;
         pay = { prefill: s === 'paid' && balance > 0 ? (balance / 100).toFixed(2) : '' };
       }
       const what = LABEL[s] ? 'Mark as ' + LABEL[s] : 'Mark this vendor as confirmed';

@@ -4,6 +4,7 @@
 // The page sends it once per device. Only the code is stored, to count opens per referring family.
 import { postOnly, readJson, assertSameOrigin, clientIp, limiter, fail, HttpError } from '../lib/http.js';
 import { teamCodeState, recordLinkOpen, recordVisit, recordGift } from '../lib/stats.js';
+import { sendEndedSometimes } from '../lib/after.js';
 import { cleanGift, cleanOutlet } from '../lib/gift.js';
 import { readReferralCode, isTeamCode } from '../lib/referral.js';
 
@@ -18,6 +19,7 @@ export default async function handler(req, res) {
     const used = b.type === 'link_open' ? readReferralCode(b.code) : null;
     if (used && used.valid) await recordLinkOpen(used.code); // made-up codes aren't counted
     if (b.type === 'visit') await recordVisit(/^[a-z0-9-]{1,24}$/.test(String(b.source || '')) ? b.source : 'direct'); // counted by source only
+    if (b.type === 'visit') await sendEndedSometimes(); // the page doesn't wait for this
     if (b.type === 'gift' && cleanGift(b.gift)) await recordGift(cleanGift(b.gift), cleanOutlet(b.outlet));
     // { type: 'code', code }: does this link the team made still work, and until when? Nothing is counted.
     const ask = b.type === 'code' ? readReferralCode(b.code) : null;

@@ -1,0 +1,14 @@
+# Every 20 minutes from 10am to 11:59pm in Singapore, asks the live site whether a party has just ended. If one has, the site
+# sends our Telegram the reminder to send the care tips (lib/after.js), once per party. No secrets and no customer data here.
+# GitHub can start these a few minutes late. It only runs from main.
+name: Party ended reminder
+on:
+  schedule:
+    - cron: '*/20 2-15 * * *'
+permissions: {}
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 2 --max-time 30 -X POST https://confetticlub.vercel.app/api/after

@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import { readStats, statsConfigured } from '../lib/stats.js';
 import { buildDigest } from '../lib/digest.js';
+import { sendEnded } from '../lib/after.js';
 import { sendTelegram } from '../lib/telegram.js';
 
 const same = (a, b) => { const h = (s) => crypto.createHash('sha256').update(String(s)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
@@ -12,6 +13,7 @@ export async function sendDigest() {
   const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId || !statsConfigured()) return { sent: false, reason: 'Telegram or the database isn’t set up.' };
   const site = (process.env.SITE_URL || 'https://confetticlub.vercel.app').replace(/\/$/, '');
+  try { await sendEnded(); } catch (e) { console.error('[digest] ended', e.message); } // any party that ended since yesterday
   const d = buildDigest(await readStats(), site);
   await sendTelegram({ token, chatId, text: d.text, keyboard: d.keyboard, apiBase: process.env.TELEGRAM_API_BASE || undefined });
   return { sent: true, count: d.count };

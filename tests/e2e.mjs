@@ -232,7 +232,7 @@ try {
   // A link the team makes for someone (e.g. we replied too late)
   assert.equal((await (async () => p2.evaluate(async () => (await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.2.9' }, body: JSON.stringify({ action: 'make-code', name: 'X Y', by: 'T' }) })).status))()), 401);
   { const mp = await browser.newPage(); await mp.route('**/api/admin', (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': '10.0.2.10' } })); await mp.goto(BASE + '/admin.html'); await mp.fill('#ad-pass', 'test-dashboard-pass'); await mp.click('#ad-login button'); await mp.waitForSelector('#ad-body:not([hidden])');
-    mp.on('dialog', (dg) => dg.accept('Tester')); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
+    mp.on('dialog', (dg) => dg.accept('Tester')); await mp.click('#t-marketing'); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
     // Pressing twice makes one link; a deleted link is gone and its code gives nothing
     await mp.fill('#mk-name', 'Twice'); await mp.evaluate(() => { const b = document.querySelector('#mk-form button'); b.click(); b.click(); }); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 2); await mp.waitForTimeout(500); assert.equal(await mp.locator('#mk-list li').count(), 2);
     const gone = (await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.mk-url').textContent()).split('?ref=')[1];
@@ -283,7 +283,7 @@ try {
   const lostRef = st2.recent.find((q) => q.ref !== lastRef).ref;
   const dp2 = await browser.newPage(); dp2.on('dialog', (d) => d.accept()); await dp2.setExtraHTTPHeaders({ 'X-Forwarded-For': '10.0.5.5' }); // its own rate-limit bucket
   await dp2.goto(BASE + '/admin.html'); await dp2.fill('#ad-pass', 'test-dashboard-pass'); await dp2.click('#ad-login button');
-  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('[data-b="all"]');
+  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('#t-bookings'); await dp2.click('[data-b="all"]');
   const tileOf = dp2.locator('details.tb-more', { hasText: lostRef });
   await tileOf.locator('summary').click();
   const posted = dp2.waitForResponse((r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST', { timeout: 5000 });
@@ -334,8 +334,8 @@ try {
   ok('payments can’t be unticked: they are reversed with a reason, kept in the ledger, and logged with who did it');
   const bp = await browser.newPage(); await bp.goto(BASE + '/admin.html'); await bp.fill('#ad-pass', 'test-dashboard-pass'); await bp.click('#ad-login button');
   await bp.waitForSelector('#ad-body:not([hidden])');
-  assert.ok((await bp.textContent('#ad-books')).includes(bref)); assert.ok((await bp.textContent('#ad-todo')).includes('Collect the balance'));
-  await bp.click(`#bk-${bref} .tb-more summary`); await bp.click(`#bk-${bref} .tb-manage`); await bp.waitForSelector('#ad-manage[open]');
+  assert.ok((await bp.textContent('#ad-books')).includes(bref)); assert.ok((await bp.textContent('#ad-todo-later')).includes('Collect the balance'));
+  await bp.click('#t-bookings'); await bp.click(`#bk-${bref} .tb-more summary`); await bp.click(`#bk-${bref} .tb-manage`); await bp.waitForSelector('#ad-manage[open]');
   assert.ok((await bp.textContent('#mg')).includes('Remaining balance') && (await bp.textContent('#mg')).includes('Recorded twice'));
   await bp.goto(BASE + '/admin.html'); await bp.waitForSelector('#ad-body:not([hidden])'); // the password is remembered for this tab
   await bp.close();
@@ -504,13 +504,112 @@ try {
     } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
   ok('a team link works up to and on its “Use by” date; the day after, no gift is given and Telegram says why');
 
+
+  // The day of the party: she adds clickers, the bill and invoice follow, Telegram reminds us when it ends, the accountant checks the bank
+  console.log('on the day: bill, invoice, reminder, costs, bank');
+  { const clk = path.join(root, 'dev/.clock2'), pre = path.join(root, 'dev/.clock2.mjs'); fs.writeFileSync(clk, '0');
+    fs.writeFileSync(pre, "import fs from 'node:fs'; const real = Date.now; Date.now = () => { let o = 0; try { o = Number(fs.readFileSync(" + JSON.stringify(clk) + ", 'utf8')) || 0; } catch {} return real() + o; };");
+    try {
+      const B3 = 'http://localhost:' + (PORT + 8), OWN = 'test-dashboard-pass', ACC = 'test-accountant-pass';
+      await start('dev/server.mjs', { ...env, ACCOUNTANT_PASSWORD: ACC, PORT: String(PORT + 8), NODE_OPTIONS: '--import ' + pathToFileURL(pre).href });
+      const call = async (u, body, pw) => { const r = await fetch(B3 + u, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(pw ? { Authorization: 'Bearer ' + pw } : {}) }, body: body && JSON.stringify(body) }); return { s: r.status, b: await r.json() }; };
+      const own = (body) => call('/api/admin', { by: 'Tester', ...body }, OWN), docs = () => JSON.parse(fs.readFileSync(path.join(root, 'dev/.photos.json'), 'utf8')).filter((x) => x.kind === 'Document');
+      const party = { ...base.plan, participants: 15, activity: 'clicker', experience: 'both', clicker: 9, wax: false, addons: [], topUp: true, start: '17:30', end: '19:30' };
+      const r = await call('/api/request', { ...base, plan: party, emailToken: issueVerified('steph@example.com'), contact: { ...base.contact, parentName: 'Steph Lee', email: 'steph@example.com', phone: '91112222' }, referral: { source: 'capsule' } }); assert.equal(r.s, 200);
+      const ref = r.b.ref, get = async (pw = OWN) => (await call('/api/admin', null, pw)).b, bk = async () => (await get()).bookings.find((b) => b.ref === ref);
+      let b = await bk(); assert.ok(b.totalCents === 50000 && b.discountCents === 1000 && b.dueCents === 49000 && b.balanceCents === 49000 && b.earned.missing.includes('clicker cost') && b.earned.missing.includes('manpower'));
+      ok('the balance takes off the $10 offer, and missing costs are named instead of counted as zero');
+      const plan = { participants: 15, activity: 'clicker', experience: 'both', wax: false, clicker: 9, addons: [], date: base.plan.date, start: '17:30', end: '20:00', extras: [{ label: 'Extra 9-key clicker', qty: 3, cents: 2300 }, { label: 'Extra 30 minutes', cents: 5000 }] };
+      assert.equal((await own({ action: 'adjust', ref, plan })).s, 409); // no deposit yet
+      await own({ action: 'payment', ref, kind: 'deposit', cents: 10000, method: 'paynow', paidOn: new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) });
+      assert.equal((await own({ action: 'payment', ref, kind: 'payment', cents: 100, paidOn: '2099-01-01' })).s, 400);
+      const nDocs = docs().length, pv = await own({ action: 'adjust', preview: true, ref, plan });
+      assert.ok(pv.s === 200 && pv.b.preview.dueCents === 60900 && pv.b.preview.balanceCents === 50900 && pv.b.preview.diff.some((x) => x.includes('Time: 17:30–19:30 → 17:30–20:00')));
+      b = await bk(); assert.ok(b.dueCents === 49000 && !b.invoices.length); ok('checking a new total saves nothing');
+      assert.equal((await own({ action: 'adjust', ref, plan, by: '' })).s, 400);
+      const ad = await own({ action: 'adjust', ref, plan, note: 'Agreed at the party' }); assert.ok(ad.s === 200 && /^INV-\d{6}-[0-9A-F]{4}-1$/.test(ad.b.invoice.no) && ad.b.telegram);
+      b = await bk(); assert.ok(b.dueCents === 60900 && b.balanceCents === 50900 && b.end === '20:00' && b.version === 2 && b.invoices.length === 1 && b.bill.some((l) => l.name === 'Extra 9-key clicker' && l.qty === 3 && l.cents === 6900));
+      const doc = docs().at(-1); assert.ok(docs().length === nDocs + 1 && doc.pdf && doc.caption.includes('New invoice ' + ad.b.invoice.no)); assert.ok(!mails().some((m) => m.subject.includes(ad.b.invoice.no)));
+      ok('an agreed change updates the bill at once ($490 + 3 clickers + 30 minutes = $609), makes a numbered invoice and posts it to our Telegram, not to the customer');
+      const fin = await own({ action: 'adjust', preview: true, ref, plan: { ...plan, finalCents: 60000 } }); assert.ok(fin.b.preview.dueCents === 60000 && fin.b.preview.diff.some((x) => x.includes('Agreed price adjustment')));
+      const other = await own({ action: 'adjust', preview: true, ref, plan: { ...plan, clicker: 8 } }); assert.ok(other.b.preview.diff.includes('Clicker size: 9 keys → 8 keys'));
+      assert.equal((await own({ action: 'adjust', preview: true, ref, plan: { ...plan, addons: ['bl-arch'] } })).s, 409); // a partner vendor must be asked before the day
+      assert.equal((await own({ action: 'adjust', preview: true, ref, plan: { ...plan, extras: [{ label: 'Refund', cents: -900000 }] } })).s, 400);
+      ok('the final total can be typed in; clicker size can change; partner items before the day still need a quotation; a bill can’t go below zero');
+      const pdf = await own({ action: 'invoice-pdf', ref, n: 1 }); assert.ok(pdf.s === 200 && Buffer.from(pdf.b.pdf, 'base64').subarray(0, 5).toString() === '%PDF-'); if (process.env.SHOTD) fs.writeFileSync(path.join(process.env.SHOTD, 'invoice.pdf'), Buffer.from(pdf.b.pdf, 'base64'));
+      assert.equal((await own({ action: 'invoice-send', ref, n: 1 })).s, 200); assert.ok(mails().at(-1).to === 'steph@example.com' && mails().at(-1).subject.includes(ad.b.invoice.no) && mails().at(-1).text.includes('Balance due: S$509.00') && (await bk()).invoices[0].sentAt);
+      ok('the invoice is emailed only when we choose to');
+
+      // The end of the party, at the changed time
+      const endAt = Date.parse(base.plan.date + 'T20:00:00+08:00'), msgs = () => sent().filter((m) => m.text && m.text.includes(ref) && m.text.includes('party has ended'));
+      const at = (t) => fs.writeFileSync(clk, String(t - Date.now())); at(endAt - 20 * 60e3); // 7:40pm: past the first end time, not the new one
+      assert.equal((await call('/api/after', {})).s, 200); assert.equal(msgs().length, 0);
+      at(endAt + 5 * 60e3); assert.deepEqual((await call('/api/after', {})).b, { ok: true }); await call('/api/after', {}); assert.equal(msgs().length, 1);
+      const em = msgs()[0], eb = em.reply_markup.inline_keyboard.flat(); assert.ok(em.text.includes('Steph') && em.text.includes('until 8pm') && em.text.includes('$509.00') && eb.some((x) => x.text.includes('Care tips')) && eb.some((x) => x.url.endsWith('/admin.html#manage=' + ref)));
+      ok('Telegram is told once, after the new end time (8pm, not 7:30pm), with the care tips, the bill and the balance');
+      assert.ok((await bk()).todos.includes('Send the care tips & thank-you message'));
+      const late = await own({ action: 'adjust', ref, plan: { ...plan, extras: [...plan.extras, { label: 'Goodwill discount', cents: -900 }] } }); assert.ok(late.s === 200 && late.b.invoice.no.endsWith('-2'));
+      const done = new URL(eb.find((x) => x.text.includes('sent it')).url); done.searchParams.set('by', 'Tester');
+      assert.equal((await fetch(B3 + '/api/status', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: done.searchParams.toString() })).status, 200);
+      b = await bk(); assert.ok(b.dueCents === 60000 && !b.todos.some((x) => x.startsWith('Send the care tips')) && b.life.thanked);
+      ok('the bill can still be changed after the party, and “I’ve sent it” clears the to-do');
+
+      // Costs and profit
+      await own({ action: 'settings', settings: { clickerCents: 500, staffCents: 8000, payTo: 'PayNow to UEN TEST' }, keys: ['kitCents', 'clickerCents', 'staffCents', 'payTo'] });
+      await own({ action: 'settings', settings: { targetParties: 9 }, keys: ['targetParties'] });
+      let st = await get(); assert.ok(st.scorecard.settings.clickerCents === 500 && st.scorecard.settings.targetParties === 9 && st.scorecard.settings.payTo === 'PayNow to UEN TEST');
+      b = await bk(); assert.ok(b.earned.missing.length === 0 && b.earned.kitsCents === 16 * 500 && b.earned.profitCents === 60000 - 8000 - 8000);
+      assert.equal((await own({ action: 'costs', ref, costs: { staff: [{ name: '', hours: 3, rateCents: 1500 }] } })).s, 400);
+      assert.equal((await own({ action: 'costs', ref, costs: { staff: [{ name: 'Hui Min', hours: 3.5, rateCents: 1500 }, { name: 'Jo', hours: 3, rateCents: 1400 }], other: [{ label: 'Grab', cents: 2500 }] } })).s, 200);
+      b = await bk(); assert.ok(b.earned.staffCents === 9450 && b.earned.otherCents === 2500 && b.earned.profitCents === 60000 - 8000 - 9450 - 2500);
+      ok('profit uses the usual costs (16 clicker sets, the free one included) until the real manpower and other costs are typed in; saving costs leaves the targets alone');
+
+      // The accountant
+      const acc = await get(ACC), row = acc.bookings.find((x) => x.ref === ref), leak = JSON.stringify(acc);
+      assert.ok(acc.role === 'accountant' && row.payments.length === 1 && !row.earned && !leak.includes('steph@example.com') && !leak.includes('91112222') && !leak.includes('Hui Min') && !acc.scorecard);
+      assert.equal((await call('/api/admin', { action: 'payment', ref, kind: 'payment', cents: 100, by: 'Acc' }, ACC)).s, 403); assert.equal((await call('/api/admin', { action: 'delete', ref, confirm: ref, by: 'Acc' }, ACC)).s, 403);
+      ok('the accountant’s own password shows payments only: no contact details, costs or profit, and it can’t record payments or delete anything');
+      const pid = row.payments[0].id, tick = (o = {}, pw = ACC) => call('/api/admin', { action: 'bank', ref, paymentId: pid, by: 'Acc', ...o }, pw);
+      assert.equal((await tick({ cents: 9950, note: 'bank fee' })).s, 200); assert.equal((await tick()).s, 409);
+      b = await bk(); assert.ok(b.payments[0].bank.cents === 9950 && b.payments[0].bank.role === 'accountant' && b.history.some((x) => x.by === 'Acc' && x.what.includes('Seen in the bank: $99.50, recorded as $100.00')));
+      assert.equal((await tick({ undo: true })).s, 200); assert.ok(!(await bk()).payments[0].bank); assert.equal((await tick()).s, 200);
+      ok('the accountant ticks what reached the bank; a different amount is kept as a difference, and every tick and untick is in the history');
+      await own({ action: 'payment', ref, kind: 'payment', cents: 50000, method: 'bank' }); b = await bk(); assert.ok(b.state === 'paid' && b.balanceCents === 0);
+      ok('paying the total less the $10 offer counts as paid in full');
+
+      // The page itself
+      const dp = await browser.newPage({ viewport: { width: 1280, height: 900 } }), bad = []; dp.on('pageerror', (e) => bad.push(e.message)); dp.on('dialog', (x) => x.accept('Tester'));
+      const shot = async (n) => { if (process.env.SHOTD) await dp.screenshot({ path: path.join(process.env.SHOTD, n + '.png'), fullPage: true }); };
+      if (process.env.SHOTD) { // a fuller picture for the screenshots
+        for (const [i, n, act] of [[1, 'Mia Tan', 'both'], [2, 'Sarah Lim', 'squishy'], [3, 'Priya Nair', 'both'], [4, 'Wei Ling', 'clicker']]) { const y = await call('/api/request', { ...base, plan: { ...base.plan, participants: 10 + i * 4, activity: act, clicker: act === 'squishy' ? 0 : 9, wax: false, topUp: true, addons: i === 1 ? ['bl-arch'] : [], date: new Date(endAt + (i - 1) * 3 * 864e5).toISOString().slice(0, 10) }, emailToken: issueVerified('p' + i + '@example.com'), contact: { ...base.contact, parentName: n, email: 'p' + i + '@example.com', phone: '9222000' + i } }); if (i > 1) await own({ action: 'payment', ref: y.b.ref, kind: 'deposit', cents: 15000 + i * 1000, method: 'paynow' }); } }
+      await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', OWN); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])'); await dp.fill('#ad-by', 'Tester'); await dp.locator('#ad-by').blur();
+      assert.ok((await dp.textContent('#today-kpis')).includes('Still to collect') && await dp.isVisible('#ad-todo') && !(await dp.isVisible('#ad-books'))); await shot('today');
+      await dp.click('#t-bookings'); assert.ok(await dp.isVisible('#ad-books')); await shot('bookings');
+      await dp.click('#t-money'); assert.ok((await dp.textContent('#mo-kpis')).includes('Profit') || (await dp.textContent('#mo-kpis')).includes('Left so far')); await shot('money');
+      await dp.click('#t-payments'); assert.ok((await dp.textContent('#pm-list')).includes('Steph'));
+      await shot('payments'); await dp.locator('.pm-row', { hasText: 'Steph' }).getByText('✓ Seen in bank').click(); await dp.waitForFunction(() => !document.querySelector('#pm-list').textContent.includes('Steph'));
+      const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#pm-csv')]); const csv = fs.readFileSync(await dl.path(), 'utf8'); assert.ok(csv.includes(ref) && csv.includes('PayNow') && csv.includes('"500.00"'));
+      ok('Payments: one tap ticks a payment off the “To check” list, and the list downloads for Excel');
+      await dp.goto(B3 + '/admin.html#manage=' + ref); await dp.reload(); await dp.waitForSelector('#ad-manage[open]'); await dp.click('.mg-amend summary'); await dp.waitForTimeout(100);
+      const lines = dp.locator('.mg-amend .mg-line'); assert.equal(await lines.count(), 3); await dp.getByText('+ Add a line').click(); await lines.nth(3).locator('input').nth(0).fill('Extra squishy'); await lines.nth(3).locator('input').nth(2).fill('18');
+      await dp.getByText('Check the new total').click(); await dp.waitForSelector('.mg-new b'); assert.ok((await dp.textContent('.mg-new')).includes('New total $618.00')); await shot('manage-edit');
+      await dp.locator('.mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); assert.ok((await dp.textContent('#mg')).includes('-3 is ready below')); await shot('manage');
+      assert.equal((await bk()).dueCents, 61800); ok('from the Telegram link: open the booking, add a line, check the new total, save, and the new invoice is there');
+      await dp.setViewportSize({ width: 390, height: 844 }); await shot('m-manage'); await dp.locator('.mg-top button').click();
+      for (const t of ['today', 'bookings', 'money', 'payments', 'marketing', 'activity']) { await dp.click('#t-' + t); assert.ok(await dp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' is too wide on a phone'); await shot('m-' + t); }
+      ok('every tab fits a phone');
+      await dp.evaluate(() => sessionStorage.clear()); await dp.setViewportSize({ width: 1280, height: 900 }); await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', ACC); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])');
+      assert.ok(await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
+      ok('the accountant’s password opens just the Payments page');
+    } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
+
   // Scorecard on the dashboard: visits by source, costs and targets saved by the team, worked out automatically
   console.log('scorecard');
   const ev = (body, ip) => p2.evaluate(async ([body, ip]) => (await fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify(body) })).status, [body, ip]);
   assert.equal(await ev({ type: 'visit', source: 'outlet' }, '10.0.8.1'), 200); assert.equal(await ev({ type: 'visit', source: '<script>' }, '10.0.8.1'), 200);
   let sc = (await adm('test-dashboard-pass')).b.scorecard;
   assert.ok(sc && sc.touch.find((t) => t.key === 'outlet').visits >= 1 && sc.funnel[0].step === 'Reached the site' && !sc.costsSet);
-  assert.equal((await admPost({ action: 'settings', settings: { targetParties: 12, kitCents: 450, staffCents: 8000, rewardCents: 600, capsulePrintCents: 5000 } })).s, 200);
+  assert.equal((await admPost({ action: 'settings', settings: { targetParties: 12, kitCents: 450, clickerCents: 600, staffCents: 8000, rewardCents: 600, capsulePrintCents: 5000 } })).s, 200);
   assert.equal((await admPost({ action: 'settings', by: '', settings: {} })).s, 400);
   sc = (await adm('test-dashboard-pass')).b.scorecard;
   assert.ok(sc.costsSet && sc.settings.targetParties === 12 && sc.settings.savedBy === 'Tester' && sc.kpis.paidParties >= 1 && sc.kpis.contributionPerPartyCents !== null && sc.weeks.length === 6);
