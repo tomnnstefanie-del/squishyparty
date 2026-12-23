@@ -14,7 +14,8 @@ concurrency:
 jobs:
   check:
     name: npm run check
-    runs-on: ubuntu-latest
+    # Pinned: "latest" moved to an Ubuntu that Playwright 1.55 cannot install its browser on
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
