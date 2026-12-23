@@ -1736,7 +1736,6 @@ footer{background:#efece7;border-top:0}
 @media (min-width:640px){.nomi-sizes{grid-template-columns:repeat(6,1fr)}.nomi-in{padding:18px 22px 20px}}
 @media (prefers-reduced-motion:reduce){.nomi-size{transition:none}.nomi-size:active{transform:none}}
 #wstep-2.is-clicker .nomi-card{margin-top:0}
-.gift-pick{display:flex;gap:12px;margin-top:6px;font-size:.8rem}.gift-pick[hidden]{display:none}.gift-pick label{display:flex;align-items:center;gap:4px;min-height:32px}
 body.early-step .wiz-body{grid-template-columns:minmax(0,1fr)}
 body.early-step .wiz-body .summary{display:none}
 body.early-step .wiz-body > :not(.summary){max-width:860px}
@@ -1794,3 +1793,30 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .mk-list li{flex-wrap:wrap}
 .mk-list .mk-act{flex-wrap:wrap}
 .mk-act input{min-height:36px;padding:4px 8px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;font:inherit;font-size:.875rem}
+/* Free gift chooser in the price panel: photo cards (owner, 23 Dec 2026) */
+.gift-pick{margin-top:20px;padding:16px;border-radius:var(--r-md,16px);background:var(--lemon);color:var(--ink)}
+.gift-pick[hidden]{display:none}
+#wstep-5 .gift-pick{grid-column:1/-1;margin-top:0}
+.gp-h{display:flex;align-items:center;gap:8px;margin:0;font-size:1.125rem;font-weight:800;line-height:1.2}
+.gp-h .icon{width:22px;height:22px;flex:none;color:var(--rose)}
+.gp-sub{margin:4px 0 12px;font-size:.875rem;line-height:1.4}
+.gp-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px}
+.gp-card{position:relative;display:flex;flex-direction:column;padding:6px 6px 8px;border:3px solid transparent;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .15s,transform .15s}
+.gp-card input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.gp-card b{margin:8px 4px 0;font-size:.875rem;line-height:1.25}
+.gp-card small{margin:2px 4px 0;font-size:.75rem;color:var(--muted)}
+.gp-img{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:var(--blush-50)}
+.gp-img img{display:block;width:100%;height:100%;object-fit:cover}
+.gp-img-clicker img{position:absolute;left:-56.2%;top:-154.5%;width:482%;max-width:none;height:auto}
+.gp-btn{margin:auto 4px 0;padding-top:10px}
+.gp-take,.gp-tick{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;border-radius:999px;font-size:.8125rem;font-weight:700}
+.gp-take{box-shadow:inset 0 0 0 1.5px var(--cobalt);color:var(--cobalt)}
+.gp-tick{display:none;background:var(--rose);color:#fff}
+.gp-tick .icon{width:14px;height:14px;stroke-width:3}
+.gp-card:has(input:checked){border-color:var(--rose)}
+.gp-card input:checked~.gp-btn .gp-take{display:none}
+.gp-card input:checked~.gp-btn .gp-tick{display:flex;animation:gp-pop .25s ease-out}
+.gp-card:has(input:focus-visible){outline:3px solid var(--cobalt);outline-offset:2px}
+@media (hover:hover){.gp-card:hover{transform:translateY(-2px)}}
+@keyframes gp-pop{from{transform:scale(.6)}60%{transform:scale(1.12)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.gp-card{transition:none}.gp-card:hover{transform:none}.gp-card input:checked~.gp-btn .gp-tick{animation:none}}

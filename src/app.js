@@ -1354,7 +1354,8 @@
     if (T.pending.length) put('pending-note', 'Not yet in your total: ' + T.pending.map(function(p){ return p.vendor + ' ' + p.name; }).join(', ') + '. Cake prices depend on size and flavour, so we add it to your quotation.');
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
     if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? giftName(fItem, s) + (fItem === 'jelly' ? ' (worth $18)' : '') + ' for the birthday child' : pItem ? '1 free ' + giftName(pItem, s) : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
-    var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', giftName('clicker', s)); }
+    var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', giftName('clicker', s)); put('gift-pick-size', s.clicker ? 'The size you book' : 'Clicker keychain'); put('gift-pick-sub', (fItem ? 'For the birthday child, on us.' : 'One free gift, on us.') + ' Tap to pick one.');
+      var gj = $('gift-img-jelly'), jt = document.querySelector('.exp-tile input[value="jelly"]'), ji = jt && jt.parentNode.querySelector('img'); if (ji && !gj.getAttribute('src')) gj.src = ji.src; }
     var totalTxt = shown ? money(T.total) + (T.pending.length ? '+' : '') : '—', off = shown ? referralOff() : 0;
     // The capsule QR or store gift A: show $10 off (the server still prices the full amount; we take it off the quotation)
     function struck(id){ var e = $(id), w = el('s', 'was', money(T.total)); e.textContent = money(T.total - off) + (T.pending.length ? '+' : ''); w.setAttribute('aria-label', 'was ' + money(T.total)); e.appendChild(w); }
@@ -1521,6 +1522,12 @@
     prb.hidden = false;
     psp.textContent = 'Your party gift: '; psp.appendChild(el('b', null, '1 free Jelly squishy or NOMI clicker')); psp.appendChild(document.createTextNode(', you choose. Send us your request by ' + pDay + ' to lock in your FREE gift!'));
   }
+  // The price panel is hidden on phones (max-width:900px), so there the gift chooser sits in the request form instead
+  (function(){
+    var mq = window.matchMedia && matchMedia('(max-width:900px)'), gp = $('gift-pick'); if (!mq || !gp) return;
+    function place(){ if (mq.matches) $('req-more').before(gp); else document.querySelector('.summary .total').after(gp); }
+    place(); if (mq.addEventListener) mq.addEventListener('change', place);
+  })();
   document.querySelectorAll('[name=giftPick]').forEach(function(r){ r.addEventListener('change', function(){ render(false); }); });
   /** The store gift that applies right now: none once a friend's code is typed (one offer per booking). */
   function storeGift(){ var c = $('ref-code'); return typeof REF !== 'undefined' && REF.gift && !(c && c.value.trim()) ? REF.gift : ''; }
