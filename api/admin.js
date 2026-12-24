@@ -10,26 +10,34 @@
 //   POST { action: 'change-handled', ref, changeId, by }   -> a customer's change request has been dealt with
 //   POST { action: 'reward', ref (the friend's booking), step: 'sent' | 'redeemed', by } -> referral reward voucher
 //   POST { action: 'delete', ref, confirm (= ref), by }     -> remove a booking for good (test bookings): lib/stats.js deleteBooking
-//   POST { action: 'settings', settings, reason, by }      -> costs and targets for the scorecard (lib/scorecard.js); targets
+//   POST { action: 'adjust', ref, plan, note, by, preview } -> a change already agreed (e.g. on the day): updates the bill, makes an
+//                                                            invoice and posts it to Telegram. preview only works it out
+//   POST { action: 'invoice' | 'invoice-pdf' | 'invoice-send', ref, n, by } -> make one / the PDF / email it to the customer
+//   POST { action: 'costs', ref, costs, by }               -> what this party cost us (manpower, other)
+//   POST { action: 'bank', ref, paymentId, cents, note, undo, by } -> seen in the bank account (the accountant's tick)
+//   POST { action: 'settings', settings, keys, reason, by } -> costs and targets for the scorecard (lib/scorecard.js); targets
 //                                                            are fixed while the pilot runs, so a change then needs a reason
 // ADMIN_PASSWORD is a Vercel environment variable (12+ characters); without it the dashboard stays locked.
+// ACCOUNTANT_PASSWORD (optional, 12+ characters, different): opens only the Payments page. It can tick payments as seen in
+// the bank and download invoices, nothing else. The list has no phone numbers, addresses, costs or profit; an invoice PDF does show who was billed and where.
 // Wrong passwords are counted per address in the database (10 per 15 minutes), so guessing is slow on every instance.
 import crypto from 'node:crypto';
 import { clientIp, limiter, fail, HttpError, readJson, assertSameOrigin } from '../lib/http.js';
 import { readStats, markStatus, tooManyFailures, validStatus, saveSettings, deleteBooking, resetCounts, createTeamCode, deleteTeamCode, setTeamCodeUntil } from '../lib/stats.js';
-import { addPayment, reversePayment, createRevision, stepRevision, handleChange, getFull, paidCents, cleanBy, BookingError } from '../lib/bookings.js';
+import { addPayment, reversePayment, createRevision, stepRevision, handleChange, getFull, paidCents, bankTick, saveCosts, adjustBooking, createInvoice, markInvoiceSent, cleanBy, BookingError } from '../lib/bookings.js';
 import { validateRequest } from '../lib/validate.js';
-import { ADDON_LIST, EXP_NAME, activityName } from '../lib/pricing.js';
+import { CLICKER_SIZES, ADDON_LIST, EXP_NAME, activityName } from '../lib/pricing.js';
 import { quotePdf } from '../lib/quote-pdf.js';
 import { sendMail, mailConfigured } from '../lib/mail.js';
-import { revisedQuotationEmail } from '../lib/emails.js';
+import { revisedQuotationEmail, invoiceEmail } from '../lib/emails.js';
+import { run, json, P } from '../lib/stats.js';
 import { sendTelegram, sendTelegramDocument } from '../lib/telegram.js';
 import { sendDigest } from './digest.js';
 import { stepReward, listRewards } from '../lib/rewards.js';
 import { isTeamCode } from '../lib/referral.js';
 import { statusLink } from '../lib/status-link.js';
 
-const rateLimited = limiter(60, 10 * 60 * 1000); // per instance, on top of the shared lockout
+const rateLimited = limiter(240, 10 * 60 * 1000); // per instance, on top of the shared lockout; ticking off a month of payments is many small requests
 const REF = /^SP-\d{6}-[0-9A-F]{4}$/;
 const same = (a, b) => { const h = (s) => crypto.createHash('sha256').update(String(s)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -59,6 +67,32 @@ async function sendRevision(ref, n, by) {
   return stepRevision(ref, { n, step: 'send', by });
 }
 
+/** The PDF of a stored invoice. The bill is the snapshot from when it was made; the address comes from the contact details. */
+async function invoicePdf(ref, n) {
+  const f = await getFull(ref), v = f.invoices.find((x) => x.n === n), c = f.contact;
+  if (!v) throw new BookingError('That invoice wasn’t found.', 404);
+  if (!c) throw new BookingError('This booking’s contact details have expired, so the invoice can’t be made again. The copy in Telegram still works.', 409);
+  const payTo = (json((await run([['GET', P + 'settings']]))[0]) || {}).payTo || '', b = f.booking;
+  const pdf = quotePdf({ ref, issued: new Date(v.at), plan: v.plan, contact: c, price: v.price, bookingFor: c.bookingFor, discountCents: v.discountCents, friendSquishy: !!b.friendSquishy, teamCode: isTeamCode(b.code), partyGift: !!b.partyGift, partyItem: b.partyItem || '', gift: b.gift || '',
+    detailed: !!(c.corporate && c.corporate.detailed), experienceName: activityName(v.plan), paidCents: v.paidCents, invoice: { no: v.no, payTo }, contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site: (process.env.SITE_URL || 'https://confetticlub.vercel.app').replace(/\/$/, '') });
+  return { pdf, v, c, payTo, filename: `Confetti-Club-Invoice-${v.no}.pdf` };
+}
+
+/** A copy of a new invoice in our own Telegram, ready to forward. The bill is already saved, so a failure is only logged. */
+async function invoiceToTelegram(ref, n, by, diff) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID; if (!token || !chatId) return false;
+  try {
+    const { pdf, v, c, filename } = await invoicePdf(ref, n), owing = v.dueCents - v.paidCents;
+    await sendTelegramDocument({ token, chatId, apiBase: process.env.TELEGRAM_API_BASE || undefined, data: pdf, filename,
+      caption: [`🧾 New invoice ${v.no} · ${c.companyName || c.parentName.split(/\s+/)[0]}, by ${by}`, ...(diff || []).map((d) => '• ' + d), `Total ${dollars(v.dueCents)}, received ${dollars(v.paidCents)}, ${owing < 0 ? 'paid over ' + dollars(-owing) : 'balance ' + dollars(owing)}`, 'Not sent to the customer yet: forward this file, or email it from the dashboard.'].join('\n') });
+    return true;
+  } catch (e) { console.error('[admin] telegram copy of invoice failed', e.message); return false; }
+}
+
+/** What the accountant sees: amounts, payments and invoices per booking. No contact details, venue, costs or profit. */
+const forAccountant = (st) => ({ connected: st.connected, today: st.today, bookings: (st.bookings || []).filter((b) => b.payments.length).map((b) => ({ ref: b.ref, first: b.first, companyName: b.companyName, date: b.date, state: b.state,
+  dueCents: b.dueCents, paidCents: b.paidCents, balanceCents: b.balanceCents, payments: b.payments, invoices: b.invoices })) });
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
@@ -69,19 +103,23 @@ export default async function handler(req, res) {
     const ip = clientIp(req);
     if (rateLimited(ip) || await tooManyFailures(ip, false)) throw new HttpError(429, 'Too many tries. Please wait 15 minutes.');
     const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    if (!given || !same(given, pass)) {
+    const accPass = process.env.ACCOUNTANT_PASSWORD || '';
+    const owner = !!given && same(given, pass), accountant = !owner && !!given && accPass.length >= 12 && same(given, accPass);
+    if (!owner && !accountant) {
       await tooManyFailures(ip, true);
       console.warn('[admin] wrong password'); // no address or password logged
       throw new HttpError(401, 'That password isn’t right.');
     }
-    if (req.method === 'GET') { const st = await readStats(); if (st.bookings) st.bookings = st.bookings.map((x) => ({ ...x, afterUrl: statusLink('', x.ref, 'after') })); return res.status(200).json({ ok: true, ...st, rewards: st.connected ? await listRewards() : [], addonList: ADDON_LIST, experiences: EXP_NAME }); }
+    if (req.method === 'GET' && accountant) return res.status(200).json({ ok: true, role: 'accountant', ...forAccountant(await readStats()) });
+    if (req.method === 'GET') { const st = await readStats(); if (st.bookings) st.bookings = st.bookings.map((x) => ({ ...x, afterUrl: statusLink('', x.ref, 'after') })); return res.status(200).json({ ok: true, ...st, rewards: st.connected ? await listRewards() : [], addonList: ADDON_LIST, clickerSizes: CLICKER_SIZES, experiences: EXP_NAME }); }
 
     assertSameOrigin(req);
-    const b = await readJson(req, 8 * 1024);
+    const b = await readJson(req, 16 * 1024);
+    if (accountant && !['bank', 'invoice-pdf'].includes(b.action)) throw new HttpError(403, 'The accountant’s password can only tick payments and download invoices.');
     if (b.action === 'digest') { const r = await sendDigest(); if (!r.sent) throw new HttpError(503, r.reason); return res.status(200).json({ ok: true, count: r.count }); }
     if (b.action === 'settings') {
       const by = cleanBy(b.by); if (!by) throw new HttpError(400, 'Please add your name, for the record.');
-      const r = await saveSettings(b.settings || {}, by, b.reason); if (r.error) throw new HttpError(r.status, r.error);
+      const r = await saveSettings(b.settings || {}, by, b.reason, b.keys); if (r.error) throw new HttpError(r.status, r.error);
       return res.status(200).json({ ok: true, settings: r.settings });
     }
     if (b.action === 'reset-counts') {
@@ -116,8 +154,26 @@ export default async function handler(req, res) {
           if (r.refused) throw new HttpError(409, r.refused);
           return res.status(200).json({ ok: true, life: r.life });
         }
-        case 'payment': return res.status(200).json({ ok: true, ...(await addPayment(ref, { kind: b.kind, cents: b.cents, by: b.by, note: b.note })) });
+        case 'payment': return res.status(200).json({ ok: true, ...(await addPayment(ref, { kind: b.kind, cents: b.cents, by: b.by, note: b.note, method: b.method, paidOn: b.paidOn })) });
         case 'reverse': return res.status(200).json({ ok: true, ...(await reversePayment(ref, { paymentId: String(b.paymentId || ''), reason: b.reason, by: b.by })) });
+        case 'bank': return res.status(200).json({ ok: true, payment: await bankTick(ref, { paymentId: String(b.paymentId || ''), cents: b.cents, note: b.note, undo: b.undo === true, by: b.by, role: accountant ? 'accountant' : 'team' }) });
+        case 'costs': return res.status(200).json({ ok: true, costs: await saveCosts(ref, { costs: b.costs, by: b.by }) });
+        case 'adjust': {
+          const r = await adjustBooking(ref, { planIn: b.plan || {}, by: b.by, note: b.note, preview: b.preview === true }, validateRequest);
+          if (b.preview === true) return res.status(200).json({ ok: true, preview: r });
+          return res.status(200).json({ ok: true, invoice: { n: r.invoice.n, no: r.invoice.no }, telegram: await invoiceToTelegram(ref, r.invoice.n, cleanBy(b.by), r.diff) });
+        }
+        case 'invoice': { const v = await createInvoice(ref, { by: b.by, note: b.note }); return res.status(200).json({ ok: true, invoice: { n: v.n, no: v.no }, telegram: await invoiceToTelegram(ref, v.n, cleanBy(b.by)) }); }
+        case 'invoice-pdf': { const { pdf, filename } = await invoicePdf(ref, Number(b.n)); return res.status(200).json({ ok: true, filename, pdf: pdf.toString('base64') }); }
+        case 'invoice-send': {
+          const by = cleanBy(b.by); if (!by) throw new HttpError(400, 'Please add your name, for the record.');
+          if (!mailConfigured()) throw new HttpError(503, 'Email isn’t set up, so the invoice can’t be sent.');
+          const { pdf, v, c, payTo, filename } = await invoicePdf(ref, Number(b.n)), to = c.billingEmail || c.email;
+          if (!to) throw new HttpError(409, 'This customer didn’t give an email. Forward the invoice from Telegram, or download it and send it on WhatsApp.');
+          await sendMail({ to, ...invoiceEmail({ ref, no: v.no, plan: v.plan, contact: c, dueCents: v.dueCents, paidCents: v.paidCents, payTo, pdf, filename }) });
+          await markInvoiceSent(ref, v.n, by, c.billingEmail ? 'billing contact' : 'customer');
+          return res.status(200).json({ ok: true });
+        }
         case 'revise': return res.status(200).json({ ok: true, revision: await createRevision(ref, { planIn: b.plan || {}, by: b.by, note: b.note }, validateRequest) });
         case 'revision': {
           const n = Number(b.n);
