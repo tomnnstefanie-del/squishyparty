@@ -2559,6 +2559,25 @@ button.kp-t{cursor:pointer}
 .addon-photo{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
 .addon-badge{position:absolute;top:0;right:18px;transform:translateY(-50%);background:var(--ink);color:var(--lemon);font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #fff;pointer-events:none}
 @media (max-width:640px){.addon-photo{width:72px;height:72px}.addon-pop .addon-ctl{padding-left:82px}.addon .wax-prices{align-items:flex-start;text-align:left}}
+/* v82 Dashboard: one party in four tabs, amount and cost buttons beside each party, where payments go */
+.mg-tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1.5px solid var(--line);scrollbar-width:none;position:sticky;top:0;background:#fff;z-index:2}
+.mg-tabs button{flex:none;min-height:44px;padding:8px 14px;border:0;background:none;font:inherit;font-size:.9rem;font-weight:700;color:var(--muted);cursor:pointer}
+.mg-tabs button[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--cobalt)}
+.mg-tabs button:focus-visible{outline:2px solid var(--cobalt);outline-offset:-2px;border-radius:8px}
+.mg-pane{display:flex;flex-direction:column;gap:14px}.mg-pane[hidden]{display:none}.mg-pane>.mg-sec:first-child{border-top:0;padding-top:0}
+.mg-final{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:#f4f6ff}
+.mg-final-row{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:10px;align-items:end}
+.mg-final label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
+.mg-final input{min-height:44px;min-width:0;padding:8px 12px;border:1.5px solid var(--line-2);border-radius:10px;font:inherit;font-size:1rem;font-weight:500;background:#fff}
+.mg-final-row .mini{min-height:44px}.mg-final .mg-new{background:#fff}
+.mo-todo{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fff5d6;color:#6b4e00;font-size:.875rem}.mo-todo[hidden]{display:none}
+.mo-p{padding:14px 0;display:grid;gap:10px}.mo-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.mo-h small{font-size:.8125rem;color:var(--muted)}
+.mo-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}.mo-n dt{font-size:.75rem;color:var(--muted)}.mo-n dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.mo-n small{font-size:.75rem;color:var(--muted)}
+.mo-n .ok small{color:#0f6a40;font-weight:600}.mo-n .est small{color:#7a5600;font-weight:600}.mo-n .neg dd{color:#a3231a}
+.mo-a{display:flex;flex-wrap:wrap;gap:8px}.mo-a .mini{min-height:40px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line-2);background:#fff;font:inherit;font-size:.8125rem;font-weight:700;color:var(--ink);cursor:pointer}
+.mo-a .mini.go{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.pm-where{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#eef1ff;color:var(--ink)}
+@media (max-width:700px){.mg-final-row{grid-template-columns:minmax(0,1fr)}.mg-tabs button{padding:8px 10px;font-size:.85rem}}
 </style>
 </head>
 <body>

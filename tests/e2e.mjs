@@ -592,14 +592,22 @@ try {
       ok('Payments: one tap ticks a payment off the “To check” list, and the list downloads for Excel');
       await dp.goto(B3 + '/admin.html#manage=' + ref); await dp.reload(); await dp.waitForSelector('#ad-manage[open]'); await dp.click('.mg-amend summary'); await dp.waitForTimeout(100);
       const lines = dp.locator('.mg-amend .mg-line'); assert.equal(await lines.count(), 3); await dp.getByText('+ Add a line').click(); await lines.nth(3).locator('input').nth(0).fill('Extra squishy'); await lines.nth(3).locator('input').nth(2).fill('18');
-      await dp.getByText('Check the new total').click(); await dp.waitForSelector('.mg-new b'); assert.ok((await dp.textContent('.mg-new')).includes('New total $618.00')); await shot('manage-edit');
-      await dp.locator('.mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); assert.ok((await dp.textContent('#mg')).includes('-3 is ready below')); await shot('manage');
+      await dp.getByText('Check the new total').click(); await dp.waitForSelector('.mg-amend .mg-new b'); assert.ok((await dp.textContent('.mg-amend .mg-new')).includes('New total $618.00')); await shot('manage-edit');
+      await dp.locator('.mg-amend .mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); assert.ok((await dp.textContent('#mg')).includes('-3 is ready below')); await shot('manage');
       assert.equal((await bk()).dueCents, 61800); ok('from the Telegram link: open the booking, add a line, check the new total, save, and the new invoice is there');
-      await dp.setViewportSize({ width: 390, height: 844 }); await shot('m-manage'); await dp.locator('.mg-top button').click();
+      // From Money: type the final amount, then the real costs, and the profit follows
+      await dp.locator('.mg-top button').click(); await dp.click('#t-money'); const mrow = dp.locator('.mo-p', { hasText: 'Steph' });
+      await mrow.getByText('Update amount').click(); assert.equal(await dp.inputValue('#mg-final'), '618.00'); await dp.fill('#mg-final', '650'); await dp.getByText('Check this amount').click(); await dp.waitForSelector('.mg-final .mg-new b'); assert.ok((await dp.textContent('.mg-final .mg-new')).includes('New total $650.00 (was $618.00)')); await shot('amount');
+      await dp.locator('.mg-final .mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); b = await bk(); assert.ok(b.dueCents === 65000 && b.invoices.length === 4);
+      await dp.locator('.mg-top button').click(); await mrow.getByText(/costs$/).last().click(); assert.ok(await dp.isVisible('#mgp-costs') && !(await dp.isVisible('#mgp-amount')));
+      await dp.locator('#mgp-costs .mg-grid input').first().fill('70'); await shot('costs'); await dp.getByText('Save costs').click(); await dp.waitForFunction(() => document.querySelector('#mgp-costs').textContent.includes('$460.50')); // 650 − 70 − 94.50 − 25
+      b = await bk(); assert.ok(b.earned.kitsCents === 7000 && b.earned.profitCents === 46050 && b.costs.staff.length === 2);
+      ok('Money → Update amount: type what they paid in the end; Add costs: type what it cost; the profit follows');
+      await dp.setViewportSize({ width: 390, height: 844 }); await shot('m-costs'); await dp.click('#mgt-amount'); assert.ok(await dp.evaluate(() => { const g = document.querySelector('#ad-manage'); return g.scrollWidth <= g.clientWidth; })); await shot('m-amount'); await dp.locator('.mg-top button').click();
       for (const t of ['today', 'bookings', 'money', 'payments', 'marketing', 'activity']) { await dp.click('#t-' + t); assert.ok(await dp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' is too wide on a phone'); await shot('m-' + t); }
       ok('every tab fits a phone');
       await dp.evaluate(() => sessionStorage.clear()); await dp.setViewportSize({ width: 1280, height: 900 }); await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', ACC); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])');
-      assert.ok(await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
+      assert.ok((await dp.textContent('.pm-where')).includes('WCC UEN') && await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
       ok('the accountant’s password opens just the Payments page');
     } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
 
