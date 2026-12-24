@@ -1,0 +1,38 @@
+# The automatic test: runs `npm run check` on GitHub every time a branch is pushed, before it can go live.
+# The job name must stay "npm run check": GitHub's rule for main waits for a check with that exact name.
+# No secrets: the tests use a mock Telegram server, a file mailbox and in-memory stats.
+# It never deploys: Vercel deploys main by itself after the owner approves.
+name: CI
+on:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: npm run check
+    # Pinned: "latest" moved to an Ubuntu that Playwright 1.55 cannot install its browser on
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      # sitemap.xml is left out: its <lastmod> is the build date, so it changes every day by design.
+      - name: Generated files match the sources
+        run: |
+          if ! git diff --quiet -- public lib/catalogue.js ':(exclude)public/sitemap.xml'; then
+            echo "::error::public/ or lib/catalogue.js is out of date. Run npm run check and commit the result."
+            git diff --stat -- public lib/catalogue.js ':(exclude)public/sitemap.xml'
+            exit 1
+          fi

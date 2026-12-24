@@ -2447,9 +2447,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 .gp-card input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
 .gp-card b{margin:8px 4px 0;font-size:.875rem;line-height:1.25}
 .gp-card small{margin:2px 4px 0;font-size:.75rem;color:var(--muted)}
-.gp-img{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:var(--blush-50)}
+.gp-img{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:9px;background:var(--blush-50)}
 .gp-img img{display:block;width:100%;height:100%;object-fit:cover}
-.gp-img-clicker img{position:absolute;left:-56.2%;top:-154.5%;width:482%;max-width:none;height:auto}
 .gp-btn{margin:auto 4px 0;padding-top:10px}
 .gp-take,.gp-tick{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;border-radius:999px;font-size:.8125rem;font-weight:700}
 .gp-take{box-shadow:inset 0 0 0 1.5px var(--cobalt);color:var(--cobalt)}
@@ -2462,6 +2461,33 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
 @media (hover:hover){.gp-card:hover{transform:translateY(-2px)}}
 @keyframes gp-pop{from{transform:scale(.6)}60%{transform:scale(1.12)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.gp-card{transition:none}.gp-card:hover{transform:none}.gp-card input:checked~.gp-btn .gp-tick{animation:none}}
+/* Labels on Clicker only and on 9 keys, the starting size (owner, 24 Dec 2026) */
+.act-tile.act-value{padding-top:16px}
+.nomi-sizes{row-gap:16px}
+.nomi-size .act-badge{font-size:.625rem;padding:3px 8px;letter-spacing:.03em}
+.nomi-size.nomi-pop{padding-top:16px}
+@media (max-width:639px){.nomi-size.nomi-pop{grid-column:span 2}}
+@media (max-width:359px){.act-tile .act-badge{padding:3px 6px;letter-spacing:.02em}}
+/* Party date: scrolling calendar */
+.tp-wrap:has(.tp-native[aria-invalid=true]) .tp-face{border-color:#c2384f;background:#fff6f8}
+.tp-face.empty{color:var(--muted);font-weight:400}
+.dp-pop{width:100%;min-width:min(320px,100%);max-width:380px;padding:12px 10px 0;overflow:hidden}
+.dp-jump{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.dp-jump::-webkit-scrollbar{display:none}
+.dp-year{flex:none;font-size:.8125rem;font-weight:800;color:var(--ink);padding:0 2px 0 6px}
+.dp-chip{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--cobalt-50);color:var(--ink);font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer}
+.dp-chip.on{background:var(--cobalt);color:#fff}
+.dp-week,.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dp-week{padding:6px 0;border-bottom:1px solid var(--line);font-size:.75rem;font-weight:700;color:var(--muted)}
+.dp-list{position:relative;height:290px;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+.dp-h{position:sticky;top:0;z-index:1;margin:0;padding:10px 6px 6px;background:#fff;font-size:.9375rem;font-weight:800;color:var(--ink)}
+.dp-day{height:42px;width:100%;min-width:0;padding:0;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-day:disabled{color:#b9bccb;font-weight:400;cursor:default}
+.dp-day.today{box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.dp-day.on{background:var(--cobalt);color:#fff}
+.dp-day:focus-visible,.dp-chip:focus-visible{outline:2px solid var(--cobalt);outline-offset:-2px}
+.dp-day.on:focus-visible{outline-color:var(--lemon)}
+@media (hover:hover){.dp-day:not(:disabled):not(.on):hover{background:var(--cobalt-50)}}
 </style>
 </head>
 <body>
@@ -2893,7 +2919,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
           <p class="sel-label" id="act-label">What would you like to make?</p>
           <div class="act-picker" role="radiogroup" aria-labelledby="act-label">
             <label class="act-tile"><input type="radio" name="activity" value="squishy"><b>Squishy only</b><span>Jelly, Crunchy or Duo</span></label>
-            <label class="act-tile"><input type="radio" name="activity" value="clicker"><b>Clicker only</b><span>NOMI clicker keychains</span></label>
+            <label class="act-tile act-value"><input type="radio" name="activity" value="clicker"><span class="act-badge">Best value!</span><b>Clicker only</b><span>NOMI clicker keychains</span></label>
             <label class="act-tile act-best"><input type="radio" name="activity" value="both" checked><span class="act-badge">Best of both</span><b>Squishy + Clicker</b><span>Both DIY activities!</span></label>
           </div>
           <p class="sel-label sq-only" id="exp-label">Select experience: <b id="exp-chosen">Duo: Jelly + Crunchy</b></p>
@@ -2931,8 +2957,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
               <div class="nomi-in">
                 <div class="nomi-head"><h3 id="nomi-h">NOMI clicker keychain</h3><span class="nomi-from">from $13 per person</span></div>
                 <p class="nomi-copy">Everyone builds their own: pick a base, add initials and favourite icons, then finish with a strap.</p>
-                <fieldset class="nomi-sizes"><legend>Choose the base size</legend><label class="nomi-size"><input type="radio" name="clicker" value="4" checked><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ns-keys">4 keys</span><span class="ns-price">$13</span></label><label class="nomi-size"><input type="radio" name="clicker" value="5"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">5 keys</span><span class="ns-price">$16</span></label><label class="nomi-size"><input type="radio" name="clicker" value="6"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">6 keys</span><span class="ns-price">$18</span></label><label class="nomi-size"><input type="radio" name="clicker" value="8"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">8 keys</span><span class="ns-price">$20</span></label><label class="nomi-size"><input type="radio" name="clicker" value="9"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">9 keys</span><span class="ns-price">$23</span></label></fieldset>
-                <div class="nomi-foot"><span id="clicker-quantity">15 keychains × $13</span><strong id="clicker-price">$195</strong></div>
+                <fieldset class="nomi-sizes"><legend>Choose the base size</legend><label class="nomi-size"><input type="radio" name="clicker" value="4"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ns-keys">4 keys</span><span class="ns-price">$13</span></label><label class="nomi-size"><input type="radio" name="clicker" value="5"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">5 keys</span><span class="ns-price">$16</span></label><label class="nomi-size"><input type="radio" name="clicker" value="6"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">6 keys</span><span class="ns-price">$18</span></label><label class="nomi-size"><input type="radio" name="clicker" value="8"><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">8 keys</span><span class="ns-price">$20</span></label><label class="nomi-size nomi-pop"><input type="radio" name="clicker" value="9" checked><span class="act-badge">Popular choice!</span><span class="ns-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ns-keys">9 keys</span><span class="ns-price">$23</span></label></fieldset>
+                <div class="nomi-foot"><span id="clicker-quantity">15 keychains × $23 (9 keys)</span><strong id="clicker-price">$345</strong></div>
               </div>
             </section>
             <p class="sel-label addon-label">Add-on</p>
@@ -2946,7 +2972,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
               <span class="addon-body"><span class="addon-title">Don’t have a table? <span class="pill">$20</span></span><span class="addon-copy">Don’t worry, add ours for just $20. We bring it and take it back.</span></span>
               <span class="addon-ctl"><span class="wax-prices"><span id="table-price">+$20</span></span><input type="checkbox" id="table-rent"><span class="tickbox" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span></span>
             </label>
-            <div class="pl-row pl-free"><div><b id="pl-extra-name">1 extra Duo squishy set + 4-key clicker</b><small id="pl-extra-sub">You pay for 15, we bring 16. The extra one is for anyone to use.</small></div><strong>Free</strong></div>
+            <div class="pl-row pl-free"><div><b id="pl-extra-name">1 extra Duo squishy set + 9-key clicker</b><small id="pl-extra-sub">You pay for 15, we bring 16. The extra one is for anyone to use.</small></div><strong>Free</strong></div>
             <div class="pl-row pl-fixed"><div><b>One-time travel &amp; set-up</b><small id="pl-logistics-sub">Up to 2 hours on site. Included once in every booking.</small></div><strong id="pl-logistics">$150.00</strong></div>
             <div class="pl-row" id="topup-row" hidden><div><b>Minimum spend top-up</b><small>Brings your plan to our $500 minimum. <button type="button" class="topup-undo" id="topup-undo">See other options</button></small></div><strong id="topup-amt"></strong></div>
             <div class="pl-total"><span>DIY activity total</span><strong id="exp-total">$570.00</strong></div>
@@ -3070,7 +3096,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
           <form id="booking-form" novalidate>
             <div class="group-title"><span class="step-num">1</span><h3>When is it?</h3></div>
             <div class="grid2">
-              <label class="field"><span>Party date<span class="req-star" aria-hidden="true">*</span></span><input name="reqDate" id="req-date" type="date" required></label>
+              <div class="field"><span id="req-date-label">Party date<span class="req-star" aria-hidden="true">*</span></span><div class="tp-wrap" id="req-date-wrap"><input name="reqDate" id="req-date" type="date" aria-label="Party date" required></div></div>
               <div class="field"><span id="req-time-label">Party time</span><div class="time-range" role="group" aria-labelledby="req-time-label"><label><span class="vh">Start time</span><input name="reqTime" id="req-time" type="time" aria-label="Start time" required></label><span class="time-to" aria-hidden="true">to</span><label><span class="vh">End time</span><input name="reqEnd" id="req-end" type="time" aria-label="End time" required></label></div><span class="hint" id="time-hint">2 hours · Singapore time</span><span class="hint early-hint"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Our team arrives 15 minutes before your start time to set up.</span></div>
             </div>
             <div class="warn" id="time-warn" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>The end time needs to be after the start time.</span></div>
@@ -3171,7 +3197,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
           <p class="gp-sub" id="gift-pick-sub">For the birthday child, on us. Tap to pick one.</p>
           <div class="gp-cards">
             <label class="gp-card"><input type="radio" name="giftPick" value="jelly" checked><span class="gp-img"><img id="gift-img-jelly" alt="" width="520" height="520"></span><b>Jelly squishy</b><small>Worth $18</small><span class="gp-btn"><span class="gp-take">Pick this</span><span class="gp-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span></label>
-            <label class="gp-card"><input type="radio" name="giftPick" value="clicker"><span class="gp-img gp-img-clicker"><img src="img/nomi/nomi-banner.webp" alt="" width="1200" height="400" loading="lazy"></span><b id="gift-pick-clicker">4-key NOMI clicker</b><small id="gift-pick-size">The size you book</small><span class="gp-btn"><span class="gp-take">Pick this</span><span class="gp-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span></label>
+            <label class="gp-card"><input type="radio" name="giftPick" value="clicker"><span class="gp-img"><img id="gift-img-clicker" alt="" width="480" height="360"></span><b id="gift-pick-clicker">4-key NOMI clicker</b><small id="gift-pick-size">The size you book</small><span class="gp-btn"><span class="gp-take">Pick this</span><span class="gp-tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span></label>
           </div>
         </div>
         <p class="summary-hint" id="summary-hint">Your estimate starts when you choose your activity. Nothing is added until you choose it.</p>
@@ -3239,6 +3265,8 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
   // Launch-party QR gift (/gift) and a friend's referral: the family chooses a Jelly squishy or a NOMI clicker,
   // whatever activity they book (owner, 22 Dec 2026). We bring it to their party.
   // The free clicker is the size they chose (owner, 23 Dec 2026); 4 keys with squishies only. Same as giftItemName in lib/gift.js
+  // Real photos of the 4, 8 and 9-key clickers; 5 and 6 keys show the 4-key one until there are photos of them
+  var CLICKER_PIC = { 4:'img/nomi/clicker-4.webp', 8:'img/nomi/clicker-8.webp', 9:'img/nomi/clicker-9.webp' };
   function giftName(item, s){ return item === 'clicker' ? (s.clicker || 4) + '-key NOMI clicker' : 'Jelly squishy'; }
   function giftOpts(){ return ['jelly','clicker']; }
   function giftPickItem(){ var o = giftOpts(), p = document.querySelector('[name=giftPick]:checked'); return p && o.indexOf(p.value) >= 0 ? p.value : o[0]; }
@@ -3413,7 +3441,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
   function mins(t){ if (!t) return null; var a = t.split(':'); return (+a[0]) * 60 + (+a[1]); }
 
   /* ================= STATE ================= */
-  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:4, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
+  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:9, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
 
   function foundation(s){
     var items = baseItems(s);
@@ -4559,6 +4587,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     var fItem = friendCode() ? giftPickItem() : '', pItem = !fItem && partyGift() ? giftPickItem() : '';
     if (shown && (storeGift() === 'B' || friendCode() || pItem)) { bd.appendChild(el('div','grp', friendCode() ? (/^CONFETTI-/i.test($('ref-code').value.trim()) ? 'A gift from us' : 'Your friend’s referral') : pItem ? 'Your party gift' : 'Your store gift')); row(fItem ? giftName(fItem, s) + (fItem === 'jelly' ? ' (worth $18)' : '') + ' for the birthday child' : pItem ? '1 free ' + giftName(pItem, s) : 'Jelly squishy for the birthday child (worth $18)', 'Free'); }
     var gp = $('gift-pick'); if (gp) { gp.hidden = !((pItem || fItem) && shown && giftOpts().length > 1); put('gift-pick-clicker', giftName('clicker', s)); put('gift-pick-size', s.clicker ? 'The size you book' : 'Clicker keychain'); put('gift-pick-sub', (fItem ? 'For the birthday child, on us.' : 'One free gift, on us.') + ' Tap to pick one.');
+      var gc = $('gift-img-clicker'), pic = CLICKER_PIC[s.clicker] || CLICKER_PIC[4]; if (!gp.hidden && gc.getAttribute('src') !== pic) gc.src = pic;
       var gj = $('gift-img-jelly'), jt = document.querySelector('.exp-tile input[value="jelly"]'), ji = jt && jt.parentNode.querySelector('img'); if (ji && !gj.getAttribute('src')) gj.src = ji.src; }
     var totalTxt = shown ? money(T.total) + (T.pending.length ? '+' : '') : '—', off = shown ? referralOff() : 0;
     // The capsule QR or store gift A: show $10 off (the server still prices the full amount; we take it off the quotation)
@@ -4590,7 +4619,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     if ($('tpl-grid').childNodes.length) drawInvite();
 
     // request step: fields prefilled from the plan (kept in sync both ways)
-    [['req-date', s.date], ['req-time', s.time], ['req-end', s.end], ['req-address', s.venue], ['req-spot', s.spot], ['req-postal', s.postal]].forEach(function(p){ var e = $(p[0]); if (e && document.activeElement !== e && e.value !== (p[1] || '')) e.value = p[1] || ''; if (e) e.classList.toggle('prefilled', !!e.value); });
+    [['req-date', s.date], ['req-time', s.time], ['req-end', s.end], ['req-address', s.venue], ['req-spot', s.spot], ['req-postal', s.postal]].forEach(function(p){ var e = $(p[0]); if (e && document.activeElement !== e && e.value !== (p[1] || '')) e.value = p[1] || ''; if (e) e.classList.toggle('prefilled', !!e.value); }); if (window.syncDateFace) window.syncDateFace();
 
     // plan review (request step) + mobile
     put('recap-total', money(T.total) + (T.pending.length ? '+' : ''));
@@ -4624,7 +4653,7 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
     $('time-warn').hidden = S.timeOk; var ei = $('end'); if (S.timeOk) ei.removeAttribute('aria-invalid'); else ei.setAttribute('aria-invalid','true');
     put('time-hint', ok ? lengthLabel(S.length) + ' · Singapore time' : 'Singapore time');
     S.venue = (d.get('venue') || '').trim(); S.spot = (d.get('spot') || '').trim(); S.postal = String(d.get('postal') || '').replace(/\D/g, '').slice(0, 6);
-    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 4); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
+    S.theme = d.get('theme'); S.activity = ['squishy','clicker','both'].indexOf(d.get('activity')) >= 0 ? d.get('activity') : 'squishy'; S.experience = d.get('experience'); S.clicker = S.activity === 'squishy' ? 0 : (CLICKER[d.get('clicker')] ? Number(d.get('clicker')) : 9); S.wax = false; // Wax Cracking is no longer offered (replaced by the squishy basket)
   }
   form.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.todo || e.target.id === 'goodie' || e.target.id === 'table-rent') return; readForm(); render(false); });
   form.addEventListener('change', function(e){
@@ -4958,6 +4987,59 @@ body.early-step .wiz-body > :not(.summary){max-width:860px}
       b.addEventListener('click', function(e){ e.preventDefault(); open(f); });
     });
     syncFaces();
+  })();
+  /* Party date: a calendar that scrolls month by month from today, the year in each heading, so nobody types one (owner,
+     24 Dec 2026). Up to 18 months ahead, like the server. The real <input type="date"> stays underneath with the value. */
+  (function(){
+    var i = $('req-date'), w = $('req-date-wrap'), pop = null, DAY = 864e5;
+    var iso = function(t){ return new Date(t).toISOString().slice(0, 10); }, at = function(s){ return Date.parse(s + 'T00:00:00Z'); };
+    var fmt = function(t, o){ o.timeZone = 'UTC'; return new Date(t).toLocaleDateString('en-SG', o); };
+    var long = function(s){ return fmt(at(s), {weekday:'long', day:'numeric', month:'long', year:'numeric'}); };
+    var b = el('button', 'tp-face'); b.type = 'button'; b.id = 'req-date-btn'; b.appendChild(el('span', null, 'Choose a date')); b.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>');
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+    i.classList.add('tp-native'); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); w.insertBefore(b, i);
+    function sync(){ b.firstChild.textContent = i.value ? fmt(at(i.value), {weekday:'short', day:'numeric', month:'short', year:'numeric'}) : 'Choose a date'; b.classList.toggle('empty', !i.value); b.setAttribute('aria-label', 'Party date: ' + (i.value ? long(i.value) : 'not chosen yet') + '. Open the calendar'); }
+    window.syncDateFace = sync; i.addEventListener('input', sync);
+    function close(back){ if (!pop) return; pop.remove(); pop = null; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) b.focus(); }
+    function outside(e){ if (pop && !w.contains(e.target)) close(false); }
+    function open(){
+      var today = iso(Date.now() + 8 * 36e5), mx = new Date(); mx.setUTCMonth(mx.getUTCMonth() + 18); var max = iso(mx); // Singapore's date
+      pop = el('div', 'tp-pop dp-pop'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose the party date');
+      var jump = el('div', 'dp-jump'), wk = el('div', 'dp-week'), list = el('div', 'dp-list'), last = '';
+      jump.setAttribute('role', 'group'); jump.setAttribute('aria-label', 'Go to a month'); wk.setAttribute('aria-hidden', 'true');
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){ wk.appendChild(el('span', null, d)); });
+      for (var m = at(today.slice(0, 7) + '-01'); iso(m) <= max; ) {
+        var d0 = new Date(m), next = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1), sec = el('div', 'dp-month'), grid = el('div', 'dp-grid'), y = String(d0.getUTCFullYear());
+        sec.appendChild(el('p', 'dp-h', fmt(m, {month:'long', year:'numeric'}))); 
+        for (var t = m; t < next; t += DAY) {
+          var s = iso(t), c = el('button', 'dp-day', String(new Date(t).getUTCDate())); c.type = 'button'; c.dataset.d = s; c.tabIndex = -1; c.setAttribute('aria-label', long(s));
+          if (t === m) c.style.gridColumnStart = d0.getUTCDay() + 1;
+          if (s < today || s > max) c.disabled = true; if (s === today) c.classList.add('today'); if (s === i.value) { c.classList.add('on'); c.setAttribute('aria-pressed', 'true'); }
+          grid.appendChild(c);
+        }
+        sec.appendChild(grid); list.appendChild(sec);
+        if (y !== last) { jump.appendChild(el('span', 'dp-year', y)); last = y; }
+        var j = el('button', 'dp-chip', fmt(m, {month:'short'})); j.type = 'button'; j.setAttribute('aria-label', fmt(m, {month:'long', year:'numeric'})); j._sec = sec; sec._chip = j; jump.appendChild(j);
+        m = next;
+      }
+      pop.appendChild(jump); pop.appendChild(wk); pop.appendChild(list); w.appendChild(pop); b.setAttribute('aria-expanded', 'true');
+      function top(sec){ return sec.offsetTop - list.offsetTop; }
+      function mark(){ var cur = null; [].forEach.call(list.children, function(x){ if (top(x) <= list.scrollTop + 60) cur = x; }); [].forEach.call(jump.children, function(x){ x.classList.toggle('on', !!cur && x === cur._chip); }); if (cur) jump.scrollLeft = cur._chip.offsetLeft - jump.offsetLeft - (jump.clientWidth - cur._chip.offsetWidth) / 2; }
+      function focusDay(s){ var c = list.querySelector('[data-d="' + s + '"]:not([disabled])'); if (!c) return; list.querySelectorAll('[tabindex="0"]').forEach(function(x){ x.tabIndex = -1; }); c.tabIndex = 0; c.focus({preventScroll:true}); var r = c.getBoundingClientRect(), q = list.getBoundingClientRect(); if (r.top < q.top + 36) list.scrollTop -= q.top + 36 - r.top; else if (r.bottom > q.bottom) list.scrollTop += r.bottom - q.bottom + 6; }
+      list.addEventListener('scroll', mark);
+      jump.addEventListener('click', function(e){ var x = e.target.closest('.dp-chip'); if (x) list.scrollTop = top(x._sec); });
+      list.addEventListener('click', function(e){ var c = e.target.closest('.dp-day'); if (!c || c.disabled) return; i.value = c.dataset.d; i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); sync(); close(true); });
+      pop.addEventListener('keydown', function(e){
+        if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+        var n = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], c = document.activeElement; if (n && c.dataset.d) { e.preventDefault(); focusDay(iso(at(c.dataset.d) + n * DAY)); }
+      });
+      document.addEventListener('mousedown', outside, true);
+      var start = i.value >= today && i.value <= max ? i.value : today, first = list.querySelector('[data-d="' + start + '"]'); list.scrollTop = top(first.closest('.dp-month')); mark(); focusDay(start);
+      // Bring the whole calendar into view, above the price bar on phones
+      var bar = document.querySelector('.wiz-bar'), low = (bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : window.innerHeight) - 20, over = pop.getBoundingClientRect().bottom - low; if (over > 0) window.scrollBy({top:over});
+    }
+    b.addEventListener('click', function(){ if (pop) close(true); else open(); });
+    sync();
   })();
   /* ---------- Email (no code: owner, 3 Dec 2026, the quotation is emailed here) ---------- */
   function normEmail(v){ return String(v || '').trim().toLowerCase(); }
