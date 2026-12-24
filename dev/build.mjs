@@ -112,6 +112,7 @@ let out = head + '\n' + v2style + '\n<style>\n' + src('styles.css') + '</style>\
 
 // Hero and Jelly / Crunchy / Duo photos are embedded so the first screen needs no extra requests
 out = replaceAll(out, '__IMG__', 'data:image/webp;base64,' + b64('src/img/hero.webp'));
+out = replaceAll(out, '__BASKET__', 'data:image/webp;base64,' + b64('src/img/basket.webp'));
 for (const k of ['jelly', 'crunchy', 'both']) out = replaceAll(out, `__EXP_${k}__`, 'data:image/webp;base64,' + b64(`src/img/exp-${k}.webp`));
 if (out.includes('__EXP_') || out.includes('__IMG__')) throw new Error('An image placeholder was not replaced');
 

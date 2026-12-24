@@ -1912,3 +1912,8 @@ button.kp-t{cursor:pointer}
 #view-admin .ad-bar{margin-bottom:8px}#view-admin .ad-h1{margin-bottom:8px}
 /* The dashboard is a work page: no shop menu, "Build my party" or footer links */
 #view-admin .site-header .nav,#view-admin .header-cta,#view-admin .site-header .menu-btn,#view-admin>footer{display:none}
+/* v81 Squishy basket: photo and "Popular choice" */
+.addon-pop{margin-top:14px}
+.addon-photo{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
+.addon-badge{position:absolute;top:0;right:18px;transform:translateY(-50%);background:var(--ink);color:var(--lemon);font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #fff;pointer-events:none}
+@media (max-width:640px){.addon-photo{width:72px;height:72px}.addon-pop .addon-ctl{padding-left:82px}.addon .wax-prices{align-items:flex-start;text-align:left}}

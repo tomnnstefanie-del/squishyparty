@@ -41,7 +41,7 @@ try {
   assert.deepEqual(await page.$$eval('#tl-exp b', (xs) => xs.map((x) => x.textContent)), ['Jelly', 'Crunchy', 'Duo']);
   ok('Squishy DIY options are ordered Jelly, Crunchy, Duo, with Duo labelled Best value');
   await page.fill('#participants', '12'); await page.dispatchEvent('#participants', 'change');
-  await page.click('label.addon'); // squishy basket
+  assert.ok(await page.isChecked('#goodie')); ok('the squishy basket is ticked by default');
   await page.click('#wiz-next');
   assert.equal(await page.locator('.rec-acc, #use-rec').count(), 0); ok('step 3 has no "Your plan so far" box: the add-on tabs come straight after the intro');
   // Bloom: personalise the Standard fabric backdrop
