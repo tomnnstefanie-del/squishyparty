@@ -567,8 +567,8 @@ try {
       // The accountant
       const acc = await get(ACC), row = acc.bookings.find((x) => x.ref === ref), leak = JSON.stringify(acc);
       assert.ok(acc.role === 'accountant' && row.payments.length === 1 && !row.earned && !leak.includes('steph@example.com') && !leak.includes('91112222') && !leak.includes('Hui Min') && !acc.scorecard);
-      assert.equal((await call('/api/admin', { action: 'payment', ref, kind: 'payment', cents: 100, by: 'Acc' }, ACC)).s, 403); assert.equal((await call('/api/admin', { action: 'delete', ref, confirm: ref, by: 'Acc' }, ACC)).s, 403);
-      ok('the accountant’s own password shows payments only: no contact details, costs or profit, and it can’t record payments or delete anything');
+      assert.equal((await call('/api/admin', { action: 'payment', ref, kind: 'payment', cents: 100, by: 'Acc' }, ACC)).s, 403); assert.equal((await call('/api/admin', { action: 'delete', ref, confirm: ref, by: 'Acc' }, ACC)).s, 403); assert.equal((await call('/api/admin', { action: 'invoice-pdf', ref, n: 1, by: 'Acc' }, ACC)).s, 403);
+      ok('the accountant’s own password shows payments only: no contact details, costs or profit, and it can’t open invoices, record payments or delete anything');
       const pid = row.payments[0].id, tick = (o = {}, pw = ACC) => call('/api/admin', { action: 'bank', ref, paymentId: pid, by: 'Acc', ...o }, pw);
       assert.equal((await tick({ cents: 9950, note: 'bank fee' })).s, 200); assert.equal((await tick()).s, 409);
       b = await bk(); assert.ok(b.payments[0].bank.cents === 9950 && b.payments[0].bank.role === 'accountant' && b.history.some((x) => x.by === 'Acc' && x.what.includes('Seen in the bank: $99.50, recorded as $100.00')));

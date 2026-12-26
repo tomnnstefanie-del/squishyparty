@@ -19,7 +19,7 @@
 //                                                            are fixed while the pilot runs, so a change then needs a reason
 // ADMIN_PASSWORD is a Vercel environment variable (12+ characters); without it the dashboard stays locked.
 // ACCOUNTANT_PASSWORD (optional, 12+ characters, different): opens only the Payments page. It can tick payments as seen in
-// the bank and download invoices, nothing else. The list has no phone numbers, addresses, costs or profit; an invoice PDF does show who was billed and where.
+// the bank, nothing else: no phone numbers, emails, addresses, invoice PDFs, costs or profit.
 // Wrong passwords are counted per address in the database (10 per 15 minutes), so guessing is slow on every instance.
 import crypto from 'node:crypto';
 import { clientIp, limiter, fail, HttpError, readJson, assertSameOrigin } from '../lib/http.js';
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
 
     assertSameOrigin(req);
     const b = await readJson(req, 16 * 1024);
-    if (accountant && !['bank', 'invoice-pdf'].includes(b.action)) throw new HttpError(403, 'The accountant’s password can only tick payments and download invoices.');
+    if (accountant && b.action !== 'bank') throw new HttpError(403, 'The accountant’s password can only see payments and tick them off.');
     if (b.action === 'digest') { const r = await sendDigest(); if (!r.sent) throw new HttpError(503, r.reason); return res.status(200).json({ ok: true, count: r.count }); }
     if (b.action === 'settings') {
       const by = cleanBy(b.by); if (!by) throw new HttpError(400, 'Please add your name, for the record.');
