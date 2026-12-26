@@ -2555,6 +2555,30 @@ button.kp-t{cursor:pointer}
 #view-admin .ad-bar{margin-bottom:8px}#view-admin .ad-h1{margin-bottom:8px}
 /* The dashboard is a work page: no shop menu, "Build my party" or footer links */
 #view-admin .site-header .nav,#view-admin .header-cta,#view-admin .site-header .menu-btn,#view-admin>footer{display:none}
+/* v81 Squishy basket: photo and "Popular choice" */
+.addon-pop{margin-top:14px}
+.addon-photo{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
+.addon-badge{position:absolute;top:0;right:18px;transform:translateY(-50%);background:var(--ink);color:var(--lemon);font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #fff;pointer-events:none}
+@media (max-width:640px){.addon-photo{width:72px;height:72px}.addon-pop .addon-ctl{padding-left:82px}.addon .wax-prices{align-items:flex-start;text-align:left}}
+/* v82 Dashboard: one party in four tabs, amount and cost buttons beside each party, where payments go */
+.mg-tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1.5px solid var(--line);scrollbar-width:none;position:sticky;top:0;background:#fff;z-index:2}
+.mg-tabs button{flex:none;min-height:44px;padding:8px 14px;border:0;background:none;font:inherit;font-size:.9rem;font-weight:700;color:var(--muted);cursor:pointer}
+.mg-tabs button[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--cobalt)}
+.mg-tabs button:focus-visible{outline:2px solid var(--cobalt);outline-offset:-2px;border-radius:8px}
+.mg-pane{display:flex;flex-direction:column;gap:14px}.mg-pane[hidden]{display:none}.mg-pane>.mg-sec:first-child{border-top:0;padding-top:0}
+.mg-final{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:#f4f6ff}
+.mg-final-row{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:10px;align-items:end}
+.mg-final label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
+.mg-final input{min-height:44px;min-width:0;padding:8px 12px;border:1.5px solid var(--line-2);border-radius:10px;font:inherit;font-size:1rem;font-weight:500;background:#fff}
+.mg-final-row .mini{min-height:44px}.mg-final .mg-new{background:#fff}
+.mo-todo{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fff5d6;color:#6b4e00;font-size:.875rem}.mo-todo[hidden]{display:none}
+.mo-p{padding:14px 0;display:grid;gap:10px}.mo-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.mo-h small{font-size:.8125rem;color:var(--muted)}
+.mo-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}.mo-n dt{font-size:.75rem;color:var(--muted)}.mo-n dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.mo-n small{font-size:.75rem;color:var(--muted)}
+.mo-n .ok small{color:#0f6a40;font-weight:600}.mo-n .est small{color:#7a5600;font-weight:600}.mo-n .neg dd{color:#a3231a}
+.mo-a{display:flex;flex-wrap:wrap;gap:8px}.mo-a .mini{min-height:40px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line-2);background:#fff;font:inherit;font-size:.8125rem;font-weight:700;color:var(--ink);cursor:pointer}
+.mo-a .mini.go{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.pm-where{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#eef1ff;color:var(--ink)}
+@media (max-width:700px){.mg-final-row{grid-template-columns:minmax(0,1fr)}.mg-tabs button{padding:8px 10px;font-size:.85rem}}
 </style>
 </head>
 <body>
@@ -2637,7 +2661,7 @@ button.kp-t{cursor:pointer}
         <div class="ad-tabs" role="tablist" aria-label="Dashboard" id="ad-tabs">
           <button type="button" role="tab" id="t-today" data-tab="today" aria-controls="p-today" aria-selected="false">Today</button>
           <button type="button" role="tab" id="t-bookings" data-tab="bookings" aria-controls="p-bookings" aria-selected="false">Bookings</button>
-          <button type="button" role="tab" id="t-money" data-tab="money" aria-controls="p-money" aria-selected="false">Money</button>
+          <button type="button" role="tab" id="t-money" data-tab="money" aria-controls="p-money" aria-selected="false">Money <span class="ad-count on" id="mo-count" hidden></span></button>
           <button type="button" role="tab" id="t-payments" data-tab="payments" aria-controls="p-payments" aria-selected="false">Payments <span class="ad-count" id="pm-count" hidden></span></button>
           <button type="button" role="tab" id="t-marketing" data-tab="marketing" aria-controls="p-marketing" aria-selected="false">Marketing</button>
           <button type="button" role="tab" id="t-activity" data-tab="activity" aria-controls="p-activity" aria-selected="false">Activity</button>
@@ -2662,7 +2686,8 @@ button.kp-t{cursor:pointer}
             <li><b>All vendors confirmed.</b> The booking turns <span class="st-ready"><b>🟠 Ask for deposit</b></span> by itself (also when no partner add-ons were chosen). WhatsApp the customer to check they're happy to pay the deposit.</li>
             <li><b>Deposit received.</b> Tap <b>💵 Deposit paid</b>. The booking turns <span class="st-booked"><b>🔵 Deposit paid</b></span>: the date is booked, so schedule your team from the calendar.</li>
             <li><b>Balance received.</b> Tap <b>💰 Paid in full</b>. The booking turns <span class="st-paid"><b>🟢 Paid in full</b></span> and leaves the to-do list.</li>
-            <li><b>Something changes on the day.</b> Open the booking, change the bill and tap <b>Customer agreed: update the bill</b>. A new invoice is made and sent to our Telegram.</li>
+            <li><b>Something changes on the day.</b> Under <b>Money</b>, tap <b>Update amount</b> beside the party and type what they pay in the end. A new invoice is made and sent to our Telegram.</li>
+            <li><b>Add what it cost.</b> Under <b>Money</b>, tap <b>Add costs</b>: kits, who worked and anything else. That makes the profit real, not an estimate.</li>
             <li><b>The party ends.</b> Telegram reminds you to send the care tips and thank-you message, with the buttons right there.</li>
             <li><b>The accountant checks the bank.</b> They tick each payment under <b>Payments</b> once it has really arrived.</li>
             <li><b>They don't go ahead.</b> Tap <b>Didn't book</b> on the card; it turns grey and drops off the calendar.</li>
@@ -2693,12 +2718,12 @@ button.kp-t{cursor:pointer}
           <p class="sc-warn" id="mo-warn" hidden></p>
           <div class="kp kp-3" id="mo-kpis"></div>
           <p class="ad-fine" id="mo-ahead"></p>
-          <div class="mo-grid"><div><h3 class="ad-h3">Party by party</h3><ul class="mo-list" id="mo-list"></ul></div>
+          <div class="mo-grid"><div><h3 class="ad-h3">Party by party</h3><p class="mo-todo" id="mo-todo" hidden></p><ul class="mo-list" id="mo-list"></ul></div>
           <div><h3 class="ad-h3">Where the money went</h3><dl class="mo-dl" id="mo-costs"></dl></div></div>
           <p class="ad-fine">Counted by party date, for parties with a deposit. Profit is after kits, manpower, partners, gifts and other party costs, but before rent, ads and printing.</p>
           <details class="ad-guide" id="cost-set"><summary>Your usual costs</summary>
             <form class="sc-form" id="cost-form">
-              <p class="ad-fine">Type these once. They’re used for every party until you enter that party’s real costs (open the booking → Costs &amp; profit).</p>
+              <p class="ad-fine">Type these once. They’re used for every party until you enter that party’s real costs (tap “Add costs” beside the party above).</p>
               <fieldset>
                 <label>Materials for one squishy ($)<input name="kitCents" data-money inputmode="decimal" placeholder="e.g. 4.50"></label>
                 <label>Materials for one clicker ($)<input name="clickerCents" data-money inputmode="decimal" placeholder="e.g. 6.00"></label>
@@ -2708,7 +2733,7 @@ button.kp-t{cursor:pointer}
                 <label>Free gift for the birthday child, each ($)<input name="bonusCostCents" data-money inputmode="decimal" placeholder="4"></label>
                 <label>Free-squishy referral reward, each ($)<input name="rewardCents" data-money inputmode="decimal" placeholder="e.g. 6"></label>
               </fieldset>
-              <label>How customers pay you <small>(printed on every invoice)</small><input name="payTo" maxlength="200" placeholder="e.g. PayNow to UEN 201912345K (Company Pte Ltd)"></label>
+              <label>How customers pay you <small>(printed on every invoice)</small><input name="payTo" maxlength="200" placeholder="e.g. PayNow to the WCC UEN: type the number and company name"></label>
               <p class="ad-fine" id="cost-saved"></p>
               <button class="btn btn-primary" type="submit">Save usual costs</button>
             </form>
@@ -2717,6 +2742,7 @@ button.kp-t{cursor:pointer}
 
         <section class="ad-panel" id="p-payments" data-panel="payments" role="tabpanel" aria-labelledby="t-payments" hidden>
           <div class="mo-top"><div class="mo-nav"><button type="button" class="ad-cal-nav" id="pm-prev" aria-label="Previous month">‹</button><h2 id="pm-title"></h2><button type="button" class="ad-cal-nav" id="pm-next" aria-label="Next month">›</button></div><span class="ad-bar-btns"><button type="button" class="chip" id="pm-all" aria-pressed="true">All time</button><button type="button" class="chip" id="pm-csv">Download for Excel</button></span></div>
+          <p class="pm-where"><b>Where to check:</b> all payments go to the <b>WCC UEN</b> (Woodlands Civic Centre) bank account.</p>
           <div class="kp" id="pm-kpis"></div>
           <div class="ad-filter" role="group" aria-label="Show payments"><button type="button" class="chip on" data-pm="todo">To check</button><button type="button" class="chip" data-pm="seen">Seen in bank</button><button type="button" class="chip" data-pm="diff">Differences</button><button type="button" class="chip" data-pm="">All</button></div>
           <ul class="pm-list" id="pm-list"></ul>
@@ -3153,10 +3179,11 @@ button.kp-t{cursor:pointer}
   var cents = function(v){ var m = /^\s*(\d{1,6})(?:\.(\d{1,2}))?\s*$/.exec(v || ''); return m ? +m[1] * 100 + +(m[2] || '0').padEnd(2, '0') : NaN; };
   var OCCN = { 'family-day':'Family day', 'team-bonding':'Team bonding', 'year-end':'D&D / year-end', anniversary:'Anniversary', festive:'Festive', other:'Other event' };
   function btnR(txt, fn){ var b = el('button', 'mini', txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  function openManage(ref){ managing = ref; renderManage(); var dl = $('ad-manage'); if (!dl.open) dl.showModal(); }
+  function openManage(ref, part){ managing = ref; mgTab = part || 'amount'; editing = ''; renderManage(); var dl = $('ad-manage'); if (!dl.open) dl.showModal(); }
   $('ad-manage').addEventListener('close', function(){ managing = null; });
   function sec(box, title){ var s = el('section', 'mg-sec'); s.appendChild(el('h3', null, title)); box.appendChild(s); return s; }
   function btn(txt, cls, fn){ var b = el('button', 'mini' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  var mgTab = 'amount', MGT = [['amount', 'Amount'], ['costs', 'Costs & profit'], ['payments', 'Payments'], ['history', 'History']];
   function renderManage(){
     var box = $('mg'); if (!managing || !last) return; box.textContent = '';
     var b = (last.bookings || []).filter(function(x){ return x.ref === managing; })[0]; if (!b) { $('ad-manage').close(); return; }
@@ -3176,10 +3203,21 @@ button.kp-t{cursor:pointer}
     box.appendChild(am);
     var was = []; if (b.originalTotalCents !== b.totalCents) was.push('First quoted ' + money(b.originalTotalCents)); if (b.discountCents) was.push(money(b.discountCents) + ' first-party offer already taken off'); if (was.length) box.appendChild(el('p', 'mg-fine', was.join(' · ') + '.'));
 
+    // Four parts, one at a time: what they pay, what it cost us, what we received, and who did what
+    var nav = el('div', 'mg-tabs'), pane = {}, tb = {}; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'This party'); box.appendChild(nav);
+    MGT.forEach(function(t, i){
+      if (t[0] === 'costs' && b.state === 'lost') return;
+      var x = el('button', null, t[1]), p = pane[t[0]] = el('div', 'mg-pane'); x.type = 'button'; x.id = 'mgt-' + t[0]; x.setAttribute('role', 'tab'); x.setAttribute('aria-controls', 'mgp-' + t[0]); p.id = 'mgp-' + t[0]; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', x.id);
+      x.addEventListener('click', function(){ show(t[0]); }); x.addEventListener('keydown', function(e){ var ks = Object.keys(pane), n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return; var k = ks[(ks.indexOf(t[0]) + n + ks.length) % ks.length]; show(k); tb[k].focus(); });
+      tb[t[0]] = x; nav.appendChild(x); box.appendChild(p);
+    });
+    function show(k){ if (!pane[k]) k = 'amount'; mgTab = k; Object.keys(pane).forEach(function(t){ pane[t].hidden = t !== k; tb[t].setAttribute('aria-selected', t === k); tb[t].tabIndex = t === k ? 0 : -1; }); }
+    show(mgTab);
+
     // Customer change requests
     var chg = b.changes || [];
     if (chg.length) {
-      var cs = sec(box, 'Customer change requests');
+      var cs = sec(pane.amount, 'Customer change requests');
       chg.slice().reverse().forEach(function(c){
         var r = el('div', 'mg-row' + (c.status === 'open' ? ' hot' : ''));
         var t = el('div'); t.appendChild(el('b', null, '“' + c.text + '”')); t.appendChild(el('small', null, when2(c.at) + (c.handled ? ' · handled by ' + c.handled.by : ''))); r.appendChild(t);
@@ -3189,7 +3227,7 @@ button.kp-t{cursor:pointer}
     }
 
     // Revision
-    var rs = sec(box, 'The bill');
+    var rs = sec(pane.amount, 'What the customer pays');
     if ((b.bill || []).length) {
       var bl = el('dl', 'mg-bill'); b.bill.concat(b.discountCents ? [{ name:'First-party offer', cents:-b.discountCents }] : []).forEach(function(x){ bl.appendChild(el('dt', null, x.name + (x.qty > 1 ? ' × ' + x.qty : ''))); bl.appendChild(el('dd', null, x.cents == null ? 'No price yet' : money(x.cents))); });
       bl.appendChild(el('dt', 'tot', 'Total')); bl.appendChild(el('dd', 'tot', money(b.dueCents))); rs.appendChild(bl);
@@ -3226,16 +3264,17 @@ button.kp-t{cursor:pointer}
       }
       card.appendChild(ra); rs.appendChild(card);
     } else if (b.state !== 'lost' && b.plan) {
+      if ((b.life || {}).confirmed) rs.insertBefore(finalForm(b), rs.children[1] || null); else rs.appendChild(el('p', 'mg-fine', 'Once the deposit is recorded, you can type the final amount here.'));
       rs.appendChild(amendForm(b));
     } else if (!b.plan) rs.appendChild(el('p', 'mg-fine', 'This booking was sent before amendments were available, so it can’t be revised here.'));
     revs.filter(function(r){ return r !== open; }).slice().reverse().forEach(function(r){
       rs.appendChild(el('p', 'mg-fine', 'R' + r.n + ' ' + (r.kind === 'agreed' ? 'agreed, applied' : r.status) + (r.status === 'applied' ? ' by ' + r.appliedBy + ', ' + when2(r.appliedAt) : r.withdrawn ? ' by ' + r.withdrawn.by + ': ' + r.withdrawn.reason : '') + ' · ' + r.diff.join('; ')));
     });
 
-    invoicesSec(box, b);
+    invoicesSec(pane.amount, b);
 
     // Payments ledger
-    var ps = sec(box, 'Payments');
+    var ps = sec(pane.payments, 'Money received');
     var pays = b.payments || [];
     if (!pays.length) ps.appendChild(el('p', 'mg-fine', 'No payments recorded yet.'));
     pays.forEach(function(p){
@@ -3259,17 +3298,39 @@ button.kp-t{cursor:pointer}
       ps.appendChild(pf);
     }
 
-    if (b.state !== 'lost') costsSec(box, b);
+    if (b.state !== 'lost') costsSec(pane.costs, b);
 
     // History
-    var hs = el('details', 'mg-sec ad-fold'); hs.appendChild(el('summary', null, 'History')); box.appendChild(hs);
+    var hs = sec(pane.history, 'Who did what');
     var hl = el('ol', 'mg-hist'); (b.history || []).forEach(function(x){ var li = el('li'); li.appendChild(el('time', null, when2(x.at))); li.appendChild(el('b', null, x.by)); li.appendChild(el('span', null, x.what)); hl.appendChild(li); });
     if (!(b.history || []).length) hl.appendChild(el('li', 'mg-fine', 'Nothing yet.'));
     hs.appendChild(hl);
   }
+  // The booking's plan as it is now, ready to send back with one change
+  function planNow(b){ var p = b.plan, xs = (p.extras || []).map(function(x){ return { label:x.label, qty:x.qty, cents:x.cents }; }); if (p.extra) xs.unshift({ label:p.extra.label, qty:1, cents:p.extra.cents });
+    return { participants:p.participants, date:p.date, start:p.start, end:p.end, activity:p.activity || (p.clicker ? 'both' : 'squishy'), experience:p.experience, wax:!!p.wax, clicker:p.clicker || 0, addons:p.addons.slice(), extras:xs }; }
+  // Shows what a change does to the total, with one button to make it real
+  function previewInto(out, b, plan, note){
+    return ask({ action:'adjust', preview:true, ref:b.ref, plan:plan }, function(j){
+      var v = j.preview; out.textContent = '';
+      out.appendChild(el('b', null, 'New total ' + money(v.dueCents) + ' (was ' + money(v.prevDueCents) + ')'));
+      out.appendChild(el('span', null, v.balanceCents < 0 ? 'They’ve paid ' + money(-v.balanceCents) + ' too much' : 'Balance to collect ' + money(v.balanceCents)));
+      var ul = el('ul'); v.diff.forEach(function(x){ ul.appendChild(el('li', null, x)); }); out.appendChild(ul);
+      if (v.unpriced.length) out.appendChild(el('p', 'mg-warn', 'No price yet for ' + v.unpriced.join(', ') + '. Add the price as an extra line, or it won’t be on the invoice total.'));
+      out.appendChild(btn('Customer agreed: update the bill & make the invoice', 'go', function(e2){ var sb = e2.currentTarget; sb.disabled = true; var s = post({ action:'adjust', ref:b.ref, plan:plan, note:note() }, function(r){ editing = ''; flash = 'Bill updated. Invoice ' + r.invoice.no + ' is ready below' + (r.telegram ? ', with a copy in Telegram.' : '.'); }); if (s) s.then(function(){ sb.disabled = false; }); else sb.disabled = false; }));
+    });
+  }
+  function finalForm(b){
+    var f = el('div', 'mg-final'), l = el('label'), i = el('input'), n = el('input'), out = el('div', 'mg-new'), r = el('div', 'mg-final-row'); out.setAttribute('role', 'status');
+    l.appendChild(el('span', null, 'Final amount they pay ($)')); i.inputMode = 'decimal'; i.id = 'mg-final'; i.value = (b.dueCents / 100).toFixed(2); l.appendChild(i);
+    var l2 = el('label'); l2.appendChild(el('span', null, 'Why it changed (optional)')); n.maxLength = 300; n.placeholder = 'e.g. 3 more clickers on the day'; l2.appendChild(n);
+    var clear = function(){ out.textContent = ''; }; i.addEventListener('input', clear);
+    var go = btn('Check this amount', 'go', function(){ var c = cents(i.value.replace(/[$,\s]/g, '')); if (isNaN(c)) { alert('Enter the amount, e.g. 600.00'); return; } if (c === b.dueCents) { alert('That’s already the total.'); return; } var plan = planNow(b); plan.finalCents = c; go.disabled = true; previewInto(out, b, plan, function(){ return n.value.trim(); }).then(function(){ go.disabled = false; }); });
+    r.appendChild(l); r.appendChild(l2); r.appendChild(go); f.appendChild(r); f.appendChild(out); return f;
+  }
   function amendForm(b){
     var f = el('div', 'mg-amend'), p = b.plan, adds = p.addons.slice(), booked = !!(b.life || {}).confirmed;
-    var d = el('details'); d.appendChild(el('summary', null, booked ? 'Change the bill (more people, clickers, extra time, discount)' : 'Amend this booking')); f.appendChild(d);
+    var d = el('details'); d.appendChild(el('summary', null, booked ? 'Or change it line by line (more people, clickers, extra time, discount)' : 'Amend this booking')); f.appendChild(d);
     if (editing === b.ref) d.open = true; d.addEventListener('toggle', function(){ editing = fold.open ? b.ref : ''; });
     var fold = d; d = el('div', 'mg-stack'); fold.appendChild(d);
     var g = el('div', 'mg-grid');
@@ -3287,7 +3348,7 @@ button.kp-t{cursor:pointer}
     // Lines we've agreed with the customer: 3 more clickers, extra 30 minutes, or money off
     d.appendChild(el('span', 'mg-lab', 'Extra lines'));
     var xs = el('div', 'mg-lines'); d.appendChild(xs);
-    var start = (p.extras || []).map(function(x){ return { label:x.label, qty:x.qty, cents:x.cents }; }); if (p.extra) start.unshift({ label:p.extra.label, qty:1, cents:p.extra.cents });
+    var start = planNow(b).extras;
     function line(x){
       var r = el('div', 'mg-line'), a = input('text', x ? x.label : ''), q = input('number', x ? x.qty : 1), c = input('text', x ? (x.cents / 100).toFixed(2) : '');
       a.placeholder = 'e.g. Extra 9-key clicker'; a.maxLength = 60; a.setAttribute('aria-label', 'What for'); q.min = 1; q.setAttribute('aria-label', 'How many'); c.placeholder = '$ each'; c.setAttribute('aria-label', 'Price each. Start with a minus for money off'); 
@@ -3306,28 +3367,18 @@ button.kp-t{cursor:pointer}
       sel.addEventListener('change', function(){ if (sel.value) { adds.push(sel.value); drawAdds(); stale(); } }); al.appendChild(sel); }
     drawAdds();
     var g2 = el('div', 'mg-grid'); g = g2;
-    var fin = field('Or set the exact final total ($)', input('text', '')); fin.inputMode = 'decimal'; fin.placeholder = 'optional, e.g. 1500.00';
     var note = field('Note for the history', input('text', '')); note.placeholder = 'e.g. agreed on WhatsApp, 24 Dec'; note.maxLength = 300; d.appendChild(g2);
     function read(){
       var bad = '', extras = [].map.call(xs.children, function(r){ var x = r.get(), neg = /^[-−]/.test(x.raw), c = cents(x.raw.replace(/^[-−]/, '')); if (!x.label || !(c > 0)) bad = 'For each extra line, fill in what it’s for and the price.'; return { label:x.label, qty:x.qty, cents:neg ? -c : c }; });
-      var fc = fin.value.trim() ? cents(fin.value) : null; if (fc !== null && isNaN(fc)) bad = 'Check the final total, e.g. 1500.00.';
       if (bad) { alert(bad); return null; }
-      var out = { participants:+pax.value, date:date.value, start:st.value, end:en.value, activity:act.value, experience:ex.value, wax:!!p.wax && act.value !== 'clicker', clicker:act.value === 'squishy' ? 0 : +ck.value, addons:adds, extras:extras };
-      if (fc !== null) out.finalCents = fc; return out;
+      return { participants:+pax.value, date:date.value, start:st.value, end:en.value, activity:act.value, experience:ex.value, wax:!!p.wax && act.value !== 'clicker', clicker:act.value === 'squishy' ? 0 : +ck.value, addons:adds, extras:extras };
     }
     var out = el('div', 'mg-new'); out.setAttribute('role', 'status'); function stale(){ out.textContent = ''; }
     d.addEventListener('input', stale); d.addEventListener('change', stale);
     var acts = el('div', 'mg-acts');
     if (booked) acts.appendChild(btn('Check the new total', 'go', function(e){
       var plan = read(); if (!plan) return; var bt = e.currentTarget; bt.disabled = true;
-      ask({ action:'adjust', preview:true, ref:b.ref, plan:plan }, function(j){
-        var v = j.preview; out.textContent = '';
-        out.appendChild(el('b', null, 'New total ' + money(v.dueCents) + ' (was ' + money(v.prevDueCents) + ')'));
-        out.appendChild(el('span', null, v.balanceCents < 0 ? 'They’ve paid ' + money(-v.balanceCents) + ' too much' : 'Balance to collect ' + money(v.balanceCents)));
-        var ul = el('ul'); v.diff.forEach(function(x){ ul.appendChild(el('li', null, x)); }); out.appendChild(ul);
-        if (v.unpriced.length) out.appendChild(el('p', 'mg-warn', 'No price yet for ' + v.unpriced.join(', ') + '. Add the price as an extra line, or it won’t be on the invoice total.'));
-        out.appendChild(btn('Customer agreed: update the bill & make the invoice', 'go', function(e2){ var sb = e2.currentTarget; sb.disabled = true; var s = post({ action:'adjust', ref:b.ref, plan:plan, note:note.value.trim() }, function(r){ editing = ''; flash = 'Bill updated. Invoice ' + r.invoice.no + ' is ready below' + (r.telegram ? ', with a copy in Telegram.' : '.'); }); if (s) s.then(function(){ sb.disabled = false; }); else sb.disabled = false; }));
-      }).then(function(){ bt.disabled = false; });
+      previewInto(out, b, plan, function(){ return note.value.trim(); }).then(function(){ bt.disabled = false; });
     }));
     acts.appendChild(btn('Send a quotation to accept first', booked ? '' : 'go', function(){ var plan = read(); if (plan) post({ action:'revise', ref:b.ref, note:note.value, plan:plan }); }));
     d.appendChild(acts); d.appendChild(out);
@@ -3365,27 +3416,28 @@ button.kp-t{cursor:pointer}
     row('Customer pays', money(e.salesCents)); row('Kits' + (c.kitsCents != null ? '' : ', at your usual cost'), minus(e.kitsCents)); row(e.staffActual ? 'Manpower' : 'Manpower, usual cost', minus(e.staffCents));
     if (e.partnerCents) row('Partner vendors', minus(e.partnerCents)); if (e.otherCents) row('Other costs', minus(e.otherCents)); if (e.giftCents + e.rewardCents) row('Free gift and reward', minus(e.giftCents + e.rewardCents));
     row(e.missing.length ? 'Left so far' : 'Profit', money(e.profitCents) + (e.missing.length || e.marginPct == null ? '' : ' (' + e.marginPct + '%)'), 'tot'); s.appendChild(dl);
-    if (e.missing.length) s.appendChild(el('p', 'mg-warn', 'Not counted yet: ' + e.missing.join(', ') + '. Add it below, or once for all parties under Money → Your usual costs.'));
-    var d = el('details', 'mg-costs'); d.appendChild(el('summary', null, 'Enter manpower and other costs')); s.appendChild(d); if (costing === b.ref) d.open = true; d.addEventListener('toggle', function(){ costing = cd.open ? b.ref : ''; }); var cd = d; d = el('div', 'mg-stack'); cd.appendChild(d);
+    if (e.missing.length) s.appendChild(el('p', 'mg-warn', 'Not counted yet: ' + e.missing.join(', ') + '. Type the real cost above, or your usual cost once for all parties under Money → Your usual costs.'));
+    var sums = s; s = sec(box, 'Type what it really cost'); box.insertBefore(s, sums); s.appendChild(el('p', b.costs ? 'mg-ok' : 'mg-fine', b.costs ? '✓ Real costs saved by ' + b.costs.by + ', ' + when2(b.costs.at) + '. Change them any time.' : 'Until you save this, the usual costs are used. Leave a box empty to keep the usual cost.'));
+    var d = el('div', 'mg-stack'); s.appendChild(d);
     var names = {}; (last.bookings || []).forEach(function(x){ ((x.costs || {}).staff || []).forEach(function(p){ names[p.name] = p.rateCents; }); });
     var nl = el('datalist'); nl.id = 'mg-names'; Object.keys(names).forEach(function(n){ var o = el('option'); o.value = n; nl.appendChild(o); }); d.appendChild(nl);
     var hrs = b.start && b.end ? Math.max(0, (toMin(b.end) - toMin(b.start)) / 60) : '';
     function rows(title, add, make, start){ d.appendChild(el('span', 'mg-lab', title)); var w = el('div', 'mg-lines'); d.appendChild(w); start.forEach(function(x){ make(w, x); }); var a = el('div', 'mg-acts'); a.appendChild(btn(add, '', function(){ make(w).focus(); })); d.appendChild(a); return w; }
     function inp(v, lab, ph){ var i = el('input'); i.value = v; i.setAttribute('aria-label', lab); i.placeholder = ph; return i; }
     function rm(w, r){ r.appendChild(btn('Remove', '', function(){ w.removeChild(r); })); w.appendChild(r); }
-    var ws = rows('Who worked', '+ Add a person', function(w, x){ var r = el('div', 'mg-line'), n = inp(x ? x.name : '', 'Name', 'Name'), h = inp(x ? x.hours : hrs, 'Hours', 'Hours'), p = inp(x ? (x.rateCents / 100).toFixed(2) : S.staffHourCents != null ? (S.staffHourCents / 100).toFixed(2) : '', 'Pay per hour', '$ per hour'); h.inputMode = p.inputMode = 'decimal'; n.setAttribute('list', 'mg-names'); n.maxLength = 40;
+    var ws = rows('Manpower: who worked, hours, pay per hour', '+ Add a person', function(w, x){ var r = el('div', 'mg-line'), n = inp(x ? x.name : '', 'Name', 'Name, e.g. Hui Min'), h = inp(x ? x.hours : hrs, 'Hours', 'Hours'), p = inp(x ? (x.rateCents / 100).toFixed(2) : S.staffHourCents != null ? (S.staffHourCents / 100).toFixed(2) : '', 'Pay per hour', '$ per hour'); h.inputMode = p.inputMode = 'decimal'; n.setAttribute('list', 'mg-names'); n.maxLength = 40;
       n.addEventListener('change', function(){ if (names[n.value] != null) p.value = (names[n.value] / 100).toFixed(2); }); r.appendChild(n); r.appendChild(h); r.appendChild(p); r.get = function(){ return { name:n.value.trim(), hours:+h.value, rateCents:cents(p.value) }; }; rm(w, r); return n; }, c.staff || []);
-    var wo = rows('Other costs (Grab, basket fillings, parking)', '+ Add a cost', function(w, x){ var r = el('div', 'mg-line two'), n = inp(x ? x.label : '', 'What for', 'What for'), p = inp(x ? (x.cents / 100).toFixed(2) : '', 'Amount', '$'); p.inputMode = 'decimal'; n.maxLength = 60; r.appendChild(n); r.appendChild(p); r.get = function(){ return { label:n.value.trim(), cents:cents(p.value) }; }; rm(w, r); return n; }, c.other || []);
-    var g = el('div', 'mg-grid'); function over(lab, v){ var l = el('label'), i = inp(v != null ? (v / 100).toFixed(2) : '', lab, 'usual cost'); i.inputMode = 'decimal'; l.appendChild(el('span', null, lab)); l.appendChild(i); g.appendChild(l); return i; }
-    var k = over('Kits, if different ($)', c.kitsCents), pc = over('Paid to partners, if different ($)', c.partnerCents); d.appendChild(g);
+    var wo = rows('Other costs: Grab, basket squishies, parking', '+ Add a cost', function(w, x){ var r = el('div', 'mg-line two'), n = inp(x ? x.label : '', 'What for', 'What for'), p = inp(x ? (x.cents / 100).toFixed(2) : '', 'Amount', '$'); p.inputMode = 'decimal'; n.maxLength = 60; r.appendChild(n); r.appendChild(p); r.get = function(){ return { label:n.value.trim(), cents:cents(p.value) }; }; rm(w, r); return n; }, c.other || []);
+    var g = el('div', 'mg-grid'); function over(lab, v, usual){ var l = el('label'), i = inp(v != null ? (v / 100).toFixed(2) : '', lab, usual); i.inputMode = 'decimal'; l.appendChild(el('span', null, lab)); l.appendChild(i); g.appendChild(l); return i; }
+    var noKit = e.missing.some(function(m){ return m !== 'manpower'; }), k = over('Squishies & clickers, all kits ($)', c.kitsCents, c.kitsCents != null || noKit ? 'e.g. 85.00' : 'usual ' + (e.kitsCents / 100).toFixed(2)), pc = over('Paid to partner vendors ($)', c.partnerCents, c.partnerCents != null ? '' : (e.partnerCents / 100).toFixed(2)); d.insertBefore(g, d.firstChild);
     d.appendChild(btn('Save costs', 'go', function(){
       var get = function(r){ return r.get(); }, out = { staff:[].map.call(ws.children, get), other:[].map.call(wo.children, get) }, bad = '';
       out.staff.forEach(function(x){ if (!x.name || !(x.hours > 0) || isNaN(x.rateCents)) bad = 'Fill in the name, hours and hourly pay for each person.'; }); out.other.forEach(function(x){ if (!x.label || isNaN(x.cents)) bad = 'Fill in what each cost was for and the amount.'; });
       [[k, 'kitsCents'], [pc, 'partnerCents']].forEach(function(x){ if (x[0].value.trim()) { out[x[1]] = cents(x[0].value); if (isNaN(out[x[1]])) bad = 'Check the kit and partner costs, e.g. 85.00.'; } });
-      if (bad) { alert(bad); return; } post({ action:'costs', ref:b.ref, costs:out }, function(){ costing = ''; });
+      if (bad) { alert(bad); return; } post({ action:'costs', ref:b.ref, costs:out });
     }));
   }
-  var costing = '', toMin = function(t){ return +t.slice(0, 2) * 60 + +t.slice(3, 5); }, minus = function(c){ return (c ? '−' : '') + money(c); };
+  var toMin = function(t){ return +t.slice(0, 2) * 60 + +t.slice(3, 5); }, minus = function(c){ return (c ? '−' : '') + money(c); };
 
   /* ---------- Tabs, and links that open one booking (#manage=SP-…) or a tab (#payments) ---------- */
   var TABS = ['today', 'bookings', 'money', 'payments', 'marketing', 'activity'], followed = null;
@@ -3432,8 +3484,15 @@ button.kp-t{cursor:pointer}
     $('mo-ahead').textContent = ahead.length ? 'Booked ahead' + (mo ? ' this month' : '') + ': ' + ahead.length + (ahead.length === 1 ? ' party' : ' parties') + ', ' + money(total(ahead, function(b){ return b.earned.salesCents; })) + ' in sales, about ' + money(total(ahead, function(b){ return b.earned.profitCents; })) + (miss.length ? ' before the missing costs.' : ' profit.') : '';
     var dl = $('mo-costs'); dl.textContent = ''; [['Kits', 'kitsCents'], ['Manpower', 'staffCents'], ['Partner vendors', 'partnerCents'], ['Other party costs', 'otherCents'], ['Free gifts', 'giftCents'], ['Referral rewards', 'rewardCents']].forEach(function(x){ dl.appendChild(el('dt', null, x[0])); dl.appendChild(el('dd', null, money(E(x[1])))); });
     var ul = $('mo-list'); ul.textContent = ''; if (!list.length) ul.appendChild(el('li', 'ad-empty', 'No parties with a deposit here.'));
-    list.slice().reverse().forEach(function(b){ var e = b.earned, li = el('li'), a = el('button', 'mo-row'); a.type = 'button'; var l = el('span'); l.appendChild(el('b', null, who(b))); l.appendChild(el('small', null, shortDay(b.date) + (b.ended ? '' : ' · coming up') + (b.balanceCents > 0 ? ' · ' + money(b.balanceCents) + ' to collect' : ''))); a.appendChild(l);
-      var r = el('span', 'mo-r'); r.appendChild(el('b', e.profitCents < 0 ? 'neg' : '', money(e.profitCents))); r.appendChild(el('small', null, e.missing.length ? 'costs missing' : 'of ' + money(e.salesCents) + (e.staffActual ? '' : ', usual manpower'))); a.appendChild(r); a.addEventListener('click', function(){ costing = b.ref; openManage(b.ref); }); li.appendChild(a); ul.appendChild(li); });
+    list.slice().reverse().forEach(function(b){
+      var e = b.earned, li = el('li', 'mo-p'), h = el('div', 'mo-h'); h.appendChild(el('b', null, who(b))); h.appendChild(el('small', null, shortDay(b.date) + (b.ended ? '' : ' · coming up') + (b.balanceCents > 0 ? ' · ' + money(b.balanceCents) + ' to collect' : ''))); li.appendChild(h);
+      var n = el('dl', 'mo-n'); function num(k, v, note, cls){ var d = el('div', cls); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, v)); d.appendChild(el('small', null, note)); n.appendChild(d); }
+      num('Customer pays', money(e.salesCents), b.originalTotalCents !== b.totalCents ? 'Updated' : 'As booked'); num('Costs', money(e.costsCents), b.costs ? '✓ Real costs' : e.missing.length ? 'Some missing' : 'Usual costs', b.costs ? 'ok' : 'est'); num(e.missing.length ? 'Left so far' : 'Profit', money(e.profitCents), e.missing.length ? 'Before missing costs' : b.costs ? '' : 'Estimate', e.profitCents < 0 ? 'neg' : 'gain'); li.appendChild(n);
+      var a = el('div', 'mo-a'); function act(txt, cls, part){ var x = btn(txt, cls, function(){ openManage(b.ref, part); }); x.setAttribute('aria-label', txt + ': ' + who(b) + ', ' + shortDay(b.date)); a.appendChild(x); }
+      act('Update amount', '', 'amount'); act(b.costs ? 'Edit costs' : 'Add costs', b.costs || !b.ended ? '' : 'go', 'costs'); li.appendChild(a); ul.appendChild(li);
+    });
+    var need = held.filter(function(b){ return !b.costs; }).length, td = $('mo-todo'); td.hidden = !need; td.textContent = need + (need === 1 ? ' finished party still uses' : ' finished parties still use') + ' your usual costs. Tap “Add costs” to make the profit real.';
+    var allNeed = going().filter(function(b){ return b.ended && !b.costs; }).length, mc = $('mo-count'); mc.hidden = !allNeed; mc.textContent = allNeed; mc.setAttribute('aria-label', allNeed + ' without real costs');
   }
 
   /* ---------- Payments: what was recorded against what reached the bank ---------- */
@@ -3470,8 +3529,8 @@ button.kp-t{cursor:pointer}
   $('pm-all').addEventListener('click', function(){ pmMonth = pmMonth ? null : last.today.slice(0, 7); payments(); });
   document.querySelectorAll('.chip[data-pm]').forEach(function(c){ c.addEventListener('click', function(){ document.querySelectorAll('.chip[data-pm]').forEach(function(x){ x.classList.toggle('on', x === c); }); pmShow = c.dataset.pm; payments(); }); });
   $('pm-csv').addEventListener('click', function(){
-    var d = function(c){ return c == null ? '' : (c / 100).toFixed(2); }, R = [['Date paid', 'Booking', 'Customer', 'Party date', 'Type', 'Method', 'Recorded', 'Note', 'Recorded by', 'Seen in bank', 'Bank amount', 'Difference', 'Checked by', 'Bank note', 'Booking total', 'Booking received', 'Booking balance', 'Latest invoice']];
-    payRows().forEach(function(x){ var p = x.p, b = x.b, k = p.bank, v = (b.invoices || [])[(b.invoices || []).length - 1]; R.push([x.day, b.ref, nameOf(b), b.date, p.kind + (p.reversed ? ' (reversed)' : ''), METHOD[p.method] || '', d(p.cents), p.note || '', p.by, k ? sgDay(k.at) : '', k ? d(k.cents) : '', k ? d(k.cents - p.cents) : '', k ? k.by : '', k ? k.note || '' : '', d(b.dueCents), d(b.paidCents), d(b.balanceCents), v ? v.no : '']); });
+    var d = function(c){ return c == null ? '' : (c / 100).toFixed(2); }, R = [['Date paid', 'Booking', 'Customer', 'Party date', 'Type', 'Method', 'Recorded', 'Bank account', 'Note', 'Recorded by', 'Seen in bank', 'Bank amount', 'Difference', 'Checked by', 'Bank note', 'Booking total', 'Booking received', 'Booking balance', 'Latest invoice']];
+    payRows().forEach(function(x){ var p = x.p, b = x.b, k = p.bank, v = (b.invoices || [])[(b.invoices || []).length - 1]; R.push([x.day, b.ref, nameOf(b), b.date, p.kind + (p.reversed ? ' (reversed)' : ''), METHOD[p.method] || '', d(p.cents), 'WCC UEN', p.note || '', p.by, k ? sgDay(k.at) : '', k ? d(k.cents) : '', k ? d(k.cents - p.cents) : '', k ? k.by : '', k ? k.note || '' : '', d(b.dueCents), d(b.paidCents), d(b.balanceCents), v ? v.no : '']); });
     // Customers type names and notes: a cell starting with = + - @ could run as a formula in Excel, so it's kept as text
     var csv = R.map(function(r){ return r.map(function(v){ v = String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     saveFile('confetti-club-payments-' + (pmMonth || 'all') + '.csv', new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' }));
@@ -3495,7 +3554,7 @@ button.kp-t{cursor:pointer}
     all.filter(function(b){ return b.todos.length && (b.date >= today || b.state === 'booked' || b.todos.some(function(t){ return /booking again|overdue|care tips/i.test(t); })); }).forEach(function(b){
       var wait = b.date > soon && b.todos.every(function(t){ return /^Collect the balance/.test(t); });
       var li = el('li'), a = el('button', 'td-row'); a.type = 'button'; a.appendChild(el('b', null, b.todos[0])); a.appendChild(el('small', null, who(b) + ' · ' + shortDay(b.date) + (b.todos.length > 1 ? ' · +' + (b.todos.length - 1) + ' more' : '')));
-      a.addEventListener('click', function(){ openManage(b.ref); }); li.appendChild(a);
+      a.addEventListener('click', function(){ openManage(b.ref, /^Collect the balance/.test(b.todos[0]) ? 'payments' : ''); }); li.appendChild(a);
       if (/^Send the care tips/.test(b.todos[0]) && b.afterUrl) { var go = el('a', 'mini', 'Write it'); go.href = b.afterUrl; go.target = '_blank'; go.rel = 'noopener'; li.appendChild(go); }
       if (wait) { nl++; later.appendChild(li); } else { n++; tl.appendChild(li); }
     });

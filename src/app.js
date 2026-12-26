@@ -181,7 +181,7 @@
     {id:'bl-3d-10', g:'bl-3d', gname:'3D standee with stand', size:'1 m tall', sec:'Add-ons', cat:'styling', name:'3D standee, 1 m', vendor:'Bloom', status:'approved', basis:'booking', price:7500, rec:0, img:'img/bloom/3d-standee.jpg', cap:'A cut-out character or theme figure on a stand', inc:['1 custom 3D standee with stand'], cond:['A 0.9 m size is also available: ask in your notes']},
     {id:'bl-poster', sec:'Add-ons', cat:'styling', name:'Foamboard poster with easel', vendor:'Bloom', status:'approved', basis:'booking', price:5000, rec:0, img:'img/bloom/foam-poster.jpg', cap:'An A3 or A4 welcome sign on an easel', inc:['1 foamboard poster (A3 or A4)','1 easel stand'], cond:[]},
     {id:'s-favours', hidden:true, cat:'styling', name:'Party favour bags', vendor:'Tom & Stefanie', status:'demo', basis:'child', price:600, rec:0, cap:'One per child', inc:['Themed bag','Sticker sheet','Thank-you tag'], cond:['Confirmed with your quotation']},
-    // Squishy basket (owner, 12 Nov 2026): one glossy squishy for each child to take home, $5 (U.P. $7), ticked on the Squishy DIY step, one per participant.
+    // Squishy basket (owner, 12 Nov 2026): one glossy squishy for each child to take home, $5 (U.P. $7), ticked by default on the Squishy DIY step (owner, 24 Dec 2026), one per participant.
     {id:'t-table', cat:'favours', name:'Table rental', vendor:'Tom & Stefanie', status:'approved', basis:'booking', price:2000, rec:0, cap:'Our table for the activity', inc:['We bring the table and take it back after'], cond:['Confirmed with your quotation']},
     {id:'t-goodie', cat:'favours', name:'Squishy basket: a glossy squishy for each child', vendor:'Tom & Stefanie', status:'approved', basis:'child', price:500, was:700, rec:0, cap:'One per child', inc:['A glossy squishy for each child to take home'], cond:['Confirmed with your quotation']},
   ];
@@ -211,7 +211,7 @@
   function mins(t){ if (!t) return null; var a = t.split(':'); return (+a[0]) * 60 + (+a[1]); }
 
   /* ================= STATE ================= */
-  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:9, selected:[], customised:false, topUpFor:'', childName:'', childAge:'' };
+  var S = { participants:15, started:false, date:'', time:'14:00', length:120, end:'16:00', postal:'', timeOk:true, venue:'', theme:'cobalt', tpl:'disco', rsvp:'', captionEdited:false, done:{}, requested:false, activity:'both', experience:'both', wax:false, clicker:9, selected:['t-goodie'], customised:false, topUpFor:'', childName:'', childAge:'' };
 
   function foundation(s){
     var items = baseItems(s);
@@ -270,6 +270,7 @@
   function toppedUp(s){ return belowMin(s) && s.topUpFor === planKey(s); }
   // Our own add-ons (squishy basket, table) count; partner add-ons don't (owner, 23 Dec 2026)
   var OURS = ['t-goodie','t-table'];
+  function partnerCount(s){ return s.selected.filter(function(id){ return OURS.indexOf(id) < 0; }).length; } // the basket and table are ours, not partner services
   function ours(s){ return s.selected.filter(function(id){ return OURS.indexOf(id) >= 0; }); }
   function spendCents(s){ return baseItems(s).reduce(function(a, i){ return a + i.cents; }, 0) + ours(s).reduce(function(a, id){ return a + costFor(BYID[id], s); }, 0); }
   function belowMin(s){ return spendCents(s) < MIN_SPEND; }
@@ -1272,7 +1273,7 @@
     });
     // our team + waiting (collapsed)
     var team = ['DIY hosts and all materials: ' + actName(s) + ' for ' + s.participants + ' participants'].concat(hasSq(s) ? ['A squishy capsule and rhinestone stickers for everyone'] : []).concat([ 'For a birthday girl: a Birthday Girl sash and tiara to wear during the party (we take them back after)', 'One-time travel and 15-minute set-up, then pack-down']);
-    if (s.selected.length) team.push('Booking and coordinating ' + s.selected.length + ' partner service' + (s.selected.length > 1 ? 's' : ''));
+    if (partnerCount(s)) team.push('Booking and coordinating ' + partnerCount(s) + ' partner service' + (partnerCount(s) > 1 ? 's' : ''));
     team.push('One consolidated quotation', 'A coordinator on the day');
     var wait = ['Our team’s availability' + (dt ? ' on ' + dt : '')];
     s.selected.forEach(function(id){ var p = BYID[id]; wait.push(p.vendor + ': ' + p.name); });
@@ -1376,7 +1377,7 @@
     var tl = $('timeline'); tl.textContent = ''; tl.style.setProperty('--n', blocks.length + 1 <= 6 ? blocks.length + 1 : 4); var at = 0;
     var pre = el('li','free'), ps0 = clock(s.time, -SETUP_MIN); pre.appendChild(el('span','time', ps0 ? range(s.time, -SETUP_MIN, 0) : 'Before guests')); pre.appendChild(el('h3', null, 'Our team sets up')); pre.appendChild(el('p', null, '15 minutes to set up the squishy station before guests arrive.')); tl.appendChild(pre);
     blocks.forEach(function(b){ var li = el('li', b.cls), a = clock(s.time, at), z = clock(s.time, at + b.m); li.appendChild(el('span','time', a ? range(s.time, at, at + b.m) : at + '–' + (at + b.m) + ' min')); li.appendChild(el('h3', null, b.t)); li.appendChild(el('p', null, b.c)); tl.appendChild(li); at += b.m; });
-    put('programme-description', (s.time ? range(s.time, 0, s.length) + ', ' : '') + lengthLabel(s.length) + ' at ' + (s.venue || 'your venue') + ', with ' + actName(s) + (s.selected.length ? ' and ' + s.selected.length + ' partner service' + (s.selected.length > 1 ? 's' : '') : '') + '. Our team is on site for up to 2 hours: 15 minutes of setup, 45 minutes of squishy play, then pack-down.');
+    put('programme-description', (s.time ? range(s.time, 0, s.length) + ', ' : '') + lengthLabel(s.length) + ' at ' + (s.venue || 'your venue') + ', with ' + actName(s) + (partnerCount(s) ? ' and ' + partnerCount(s) + ' partner service' + (partnerCount(s) > 1 ? 's' : '') : '') + '. Our team is on site for up to 2 hours: 15 minutes of setup, 45 minutes of squishy play, then pack-down.');
     var al = $('alongside'); al.textContent = ''; var alongs = s.selected.map(function(id){ return BYID[id]; }).filter(function(p){ return p.along; });
     al.hidden = !alongs.length;
     if (alongs.length) { al.appendChild(el('span', null, 'Running alongside:')); alongs.forEach(function(p){ al.appendChild(el('span','tag', p.along)); }); }
