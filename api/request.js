@@ -60,7 +60,10 @@ export default async function handler(req, res) {
     if (match && usedCode && usedCode.valid && isTeamCode(usedCode.code) && !match.madeFor) { data.referral.deletedCode = usedCode.code; data.referral.code = ''; usedCode = null; }
     if (usedCode && match && match.codeEnded) { data.referral.expiredCode = usedCode.code; data.referral.expiredOn = match.codeEnded; data.referral.code = ''; usedCode = null; }
     if (match && match.previous.length && !match.teamGift) data.referral.returning = true; // a returning customer isn't on their first party
-    const text = buildMessage({ ref, plan: data.plan, contact, price, clientTotalCents: data.clientTotalCents, referral: data.referral, shareCode, site, corporate: data.corporate, match });
+    const own = (u, n) => !!(match && match.selfReferral) || samePerson(u, n);
+    const friendSquishy = friendSquishyFor(data.referral, readReferralCode, own, contact.parentName); // friend's referral gift
+    const extraSet = friendSquishy; // 1 extra set free, only through a friend's link or a link we made (owner, 28 Dec 2026)
+    const text = buildMessage({ ref, plan: data.plan, contact, price, clientTotalCents: data.clientTotalCents, referral: data.referral, shareCode, site, corporate: data.corporate, match, extraSet });
     const buttonUrl = whatsappLink(contact.phone, customerGreeting({ ref, plan: data.plan, contact }));
     try {
       // The after-party message is long, so the button opens a page of ours (api/status.js) that writes it, not a huge wa.me link
@@ -77,15 +80,13 @@ export default async function handler(req, res) {
 
     // Dashboard numbers: how they found us, and this family's own code so their referrals can be traced back
     const via = usedCode ? (usedCode.valid ? 'friend' : 'unknown-code') : data.referral.source === 'capsule' ? 'capsule' : '';
-    const own = (u, n) => !!(match && match.selfReferral) || samePerson(u, n);
     const discountCents = referralDiscount(data.referral, readReferralCode, own, contact.parentName);
     const gift = storeGiftFor(data.referral, readReferralCode, own, contact.parentName); // store QR gift actually given
-    const friendSquishy = friendSquishyFor(data.referral, readReferralCode, own, contact.parentName); // friend's referral gift
     const partyGift = partyGiftFor(data.referral, readReferralCode, own, contact.parentName); // launch-party QR gift (/gift)
     const partyUntil = partyGift ? partyGiftUntil(data.referral.firstAt) : 0;
     const giftBy = gift ? giftDepositBy() : ''; // this request locks the gift in; the deposit is due within 30 days
     await recordRequest({ ref, plan: data.plan, price, contact, via, code: usedCode ? usedCode.code : '', shareCode, experienceName: activityName(data.plan), corporate: data.corporate,
-      rates: ratesOf(data.plan), discountCents, friendSquishy, bookingFor: data.bookingFor, match, source: data.referral.source,
+      rates: ratesOf(data.plan), discountCents, friendSquishy, extraSet, bookingFor: data.bookingFor, match, source: data.referral.source,
       giftArm: giftArm(data.referral), gift, giftBy, outlet: data.referral.outlet, partyGift, partyItem: partyGift || friendSquishy ? data.referral.partyItem : '' });
 
     // Moodboard images follow the message. A failed photo doesn't undo the request, which has already reached you.
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
     let quote = null;
     {
       try {
-        const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, teamCode: !!usedCode && isTeamCode(usedCode.code), gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
+        const pdf = quotePdf({ ref, issued: new Date(), plan: data.plan, contact, price, bookingFor: data.bookingFor, discountCents, friendSquishy, extraSet, teamCode: !!usedCode && isTeamCode(usedCode.code), gift, giftBy, partyGift, partyUntil, partyItem: data.referral.partyItem,
           detailed: !!data.corporate?.detailed, experienceName: activityName(data.plan),
           contactEmail: process.env.MAIL_REPLY_TO || process.env.SMTP_USER || '', site });
         quote = { pdf, filename: `Confetti-Club-Quotation-Q-${ref}.pdf`, totalCents: price.totalCents - discountCents, discountCents, freeSquishy: friendSquishy || gift === 'B' || partyGift, freeItem: partyGift || friendSquishy ? giftItemName(data.referral.partyItem, data.plan) : '' };
@@ -112,7 +113,7 @@ export default async function handler(req, res) {
     // The confirmation email is a courtesy: if it fails, the request has still reached you.
     // Email is optional: no email, no confirmation email (we send the quotation on WhatsApp from the Telegram copy).
     let emailed = !!contact.email;
-    if (contact.email) try { await sendMail({ to: contact.email, ...confirmationEmail({ ref, plan: data.plan, contact, price, quote, corporate: data.corporate, changeUrl: statsConfigured() ? changeLink(site, ref) : '' }) }); }
+    if (contact.email) try { await sendMail({ to: contact.email, ...confirmationEmail({ ref, plan: data.plan, contact, price, quote, corporate: data.corporate, changeUrl: statsConfigured() ? changeLink(site, ref) : '', extraSet }) }); }
     catch (e) { emailed = false; console.error('[request] confirmation email failed', ref, e.message); }
 
     return res.status(200).json({ ok: true, ref, emailed, quoted: !!(quote && emailed), bookingFor: data.bookingFor, totalCents: price.totalCents });

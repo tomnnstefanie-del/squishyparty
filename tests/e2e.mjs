@@ -69,7 +69,7 @@ try {
   await page.fill('#req-address', 'Block B, 1 Example Road'); await page.waitForTimeout(100);
   assert.equal(await page.inputValue('#venue'), 'Block B, 1 Example Road');
   ok('the address typed in the request reaches the plan');
-  assert.ok((await txt('#participants-help')).includes('Minimum 10 people') && (await txt('#pl-extra-sub')).includes('You pay for 12, we bring 13') && (await txt('#breakdown')).includes('1 extra Duo squishy set + 9-key clickerFree')); ok('the 10-person minimum and the free extra set are shown with the price');
+  assert.ok((await txt('#participants-help')).includes('Minimum 10 people') && !(await page.isVisible('#pax-extra')) && !(await page.isVisible('#pl-extra')) && !(await txt('#breakdown')).includes('1 extra')); ok('the 10-person minimum shows, and without a friend’s link no free extra set is promised');
   const pageTotal = (await txt('#total-price')).replace('+', '');
   assert.ok(!/deposit|PayNow/i.test(await txt('#wstep-5'))); ok('the request step has no deposit or PayNow');
   await page.fill('[name=parentName]', 'Sarah Tan');
@@ -93,7 +93,7 @@ try {
   const msgs = sent();
   assert.equal(msgs.length, 1);
   const m = msgs[0];
-  assert.ok(m.text.includes('bring 13 sets') && conf.text.includes('plus 1 extra Duo squishy set + 9-key clicker, free')); ok('Telegram says to bring 13 sets for 12 people, and the email mentions the free one');
+  assert.ok(m.text.includes('bring 12 sets</b>') && !m.text.includes('1 free:') && !conf.text.includes('1 extra') && !conf.html.includes('1 extra')); ok('an ordinary booking: Telegram says 12 sets for 12 people, and the email promises no free extra');
   assert.equal(m.token, 'test:token'); assert.equal(m.chat_id, '4242'); assert.equal(m.parse_mode, 'HTML');
   for (const s of [ref, 'Sarah Tan', '+65 8123 4567', 'sarah@example.com', 'Clubhouse II, function room L2', 'Block B, 1 Example Road, Singapore 123456', '2:00 pm–4:30 pm', '12 participants', 'Duo: Jelly + Crunchy', 'Squishy basket', '×12, Tom &amp; Stefanie: $60.00', 'travel', 'Lift lobby B, level 2'])
     assert.ok(m.text.includes(s), 'message missing: ' + s);
@@ -214,12 +214,13 @@ try {
   const scan = await fetch(BASE + '/c', { redirect: 'manual' }); assert.equal(scan.status, 307); assert.equal(scan.headers.get('location'), '/?src=capsule#offer');
   const friendCode = makeReferralCode('Mia Tan');
   const lp = await browser.newPage(); await lp.goto(BASE + '/?ref=' + friendCode); await lp.waitForTimeout(600);
-  await lp.reload(); await lp.waitForTimeout(400); await lp.close(); // a second visit on the same device isn't counted again
+  await lp.reload(); await lp.waitForTimeout(400); assert.ok(await lp.evaluate(() => !document.getElementById('pl-extra').hidden && !document.getElementById('pax-extra').hidden && document.getElementById('breakdown').textContent.includes('1 extra '))); await lp.close(); // a second visit on the same device isn't counted again
   x = await api({ ...base, referral: { code: friendCode }, emailToken: issueVerified('bea@example.com'), contact: { ...base.contact, parentName: 'Bea Koh', email: 'bea@example.com', phone: '91110001' } }, { 'X-Forwarded-For': '10.0.2.1' }); assert.equal(x.s, 200);
   const beaRef = x.b.ref, beaMsg = sent().find((mm) => mm.text && mm.text.includes(beaRef) && mm.text.includes('New Confetti Club request')); assert.ok(beaMsg.text.includes('Came from: Friend’s referral link'));
+  assert.ok(beaMsg.text.includes(`bring ${base.plan.participants + 1} sets</b> (1 free: `) && mails().find((e) => e.subject.includes(beaRef)).text.includes('(plus 1 extra ')); ok('a friend’s link brings 1 extra set free: on the page, in Telegram and in the email');
   x = await api({ ...base, referral: { source: 'capsule' } }, { 'X-Forwarded-For': '10.0.2.2' }); assert.equal(x.s, 200);
   const st = (await adm('test-dashboard-pass')).b;
-  { const fb = st.bookings.find((q) => q.ref === beaRef); assert.ok(fb.friendSquishy === true && fb.discountCents === 0, 'friend gets a free squishy, not $10 off'); }
+  { const fb = st.bookings.find((q) => q.ref === beaRef); assert.ok(fb.friendSquishy === true && fb.extraSet === true && st.bookings.filter((q) => q.extraSet).length === 1 && fb.discountCents === 0, 'friend gets a free squishy, not $10 off'); }
   assert.equal(st.totals.capsuleScans - before0.capsuleScans, 1); assert.equal(st.totals.linkOpens - before0.linkOpens, 1);
   assert.equal(st.totals.viaFriend - before0.viaFriend, 1); assert.equal(st.totals.viaCapsule - before0.viaCapsule, 1);
   const rfr = st.referrers.find((r) => r.code === friendCode); assert.ok(rfr && rfr.opens === 1 && rfr.requests === 1 && rfr.brought.length === 1);
@@ -558,10 +559,10 @@ try {
       await own({ action: 'settings', settings: { clickerCents: 500, staffCents: 8000, payTo: 'PayNow to UEN TEST' }, keys: ['kitCents', 'clickerCents', 'staffCents', 'payTo'] });
       await own({ action: 'settings', settings: { targetParties: 9 }, keys: ['targetParties'] });
       let st = await get(); assert.ok(st.scorecard.settings.clickerCents === 500 && st.scorecard.settings.targetParties === 9 && st.scorecard.settings.payTo === 'PayNow to UEN TEST');
-      b = await bk(); assert.ok(b.earned.missing.length === 0 && b.earned.kitsCents === 16 * 500 && b.earned.profitCents === 60000 - 8000 - 8000);
+      b = await bk(); assert.ok(b.earned.missing.length === 0 && b.earned.kitsCents === 15 * 500 && b.earned.profitCents === 60000 - 7500 - 8000);
       assert.equal((await own({ action: 'costs', ref, costs: { staff: [{ name: '', hours: 3, rateCents: 1500 }] } })).s, 400);
       assert.equal((await own({ action: 'costs', ref, costs: { staff: [{ name: 'Hui Min', hours: 3.5, rateCents: 1500 }, { name: 'Jo', hours: 3, rateCents: 1400 }], other: [{ label: 'Grab', cents: 2500 }] } })).s, 200);
-      b = await bk(); assert.ok(b.earned.staffCents === 9450 && b.earned.otherCents === 2500 && b.earned.profitCents === 60000 - 8000 - 9450 - 2500);
+      b = await bk(); assert.ok(b.earned.staffCents === 9450 && b.earned.otherCents === 2500 && b.earned.profitCents === 60000 - 7500 - 9450 - 2500);
       ok('profit uses the usual costs (16 clicker sets, the free one included) until the real manpower and other costs are typed in; saving costs leaves the targets alone');
 
       // The accountant

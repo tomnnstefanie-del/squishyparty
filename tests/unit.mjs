@@ -184,6 +184,10 @@ t('quotation package line costs exactly the same as the itemised breakdown', () 
   assert.ok(pkg.includes('Corporate Team Bonding Workshop Package') && pkg.includes(total));
   assert.ok(det.includes('Squishy DIY') && !det.includes('Workshop Package') && det.includes(total));
   assert.ok(fam.includes('Birthday Party Activity Package') && fam.includes(total));
+  // The free extra set: only on quotations for a friend's link or a link we made, never on an invoice (owner, 28 Dec 2026)
+  const xq = (o) => text(quotePdf({ ...q, bookingFor: 'family', contact: v.contact, ...o })), invoice = { no: 'INV-SP-1-1', payTo: '' };
+  assert.ok(!fam.includes('1 extra ') && xq({ extraSet: true }).includes('1 extra ') && !xq({ extraSet: true }).includes('every booking'));
+  assert.ok(!xq({ invoice, paidCents: 0 }).includes('1 extra ') && !xq({ invoice, paidCents: 0, extraSet: true }).includes('1 extra '));
 });
 t('a revision keeps the quoted unit prices for items already on the booking', () => {
   const p = { participants: 15, experience: 'both', wax: false, addons: [] }, rates = ratesOf(p);
