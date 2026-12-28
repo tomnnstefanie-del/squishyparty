@@ -2609,6 +2609,14 @@ button.kp-t{cursor:pointer}
 @media (max-width:700px){.ad-how{grid-template-columns:minmax(0,1fr);gap:2px}.ad-how dd{margin-bottom:10px}.mg-amt{padding:9px 10px}.mg-amt span{font-size:.74rem}.mg-amt b{font-size:1rem}.mg-next .mini{flex:1 1 100%}.mg-next .mg-steps .mini{flex:none}#ad-body .ad-note{flex:1 1 40%}}
 @media (max-width:480px){.mg-tabs{gap:0;justify-content:space-between}.mg-tabs button{padding:8px 5px;font-size:.8rem}}
 #rw-none{margin:0;padding:0;text-align:left}
+
+.ad-books-h{grid-column:1/-1;margin:6px 0 0;font-size:1.05rem}.ad-books>.ad-books-h:not(:first-child){margin-top:14px}
+.ad-older{grid-column:1/-1}.ad-older>summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-weight:700;color:var(--cobalt)}.ad-older>summary::before{content:"▸";margin-right:8px}.ad-older[open]>summary::before{content:"▾"}
+.ad-tile-b .tb-manage{white-space:normal;box-shadow:none;font-size:.875rem;padding:8px 12px}
+#pm-owe .ad-h2{margin:4px 0 10px}#pm-owe .pm-list+.ad-h2{margin-top:28px}#pm-owed{margin-left:8px;color:#a3231a}#pm-owe .pm-amt{color:#a3231a}#pm-owe .pm-row{grid-template-columns:minmax(0,1fr) auto auto}
+.mg-row.mg-left{background:#fff1cf}
+@media (max-width:700px){#pm-owe .pm-row{grid-template-columns:minmax(0,1fr) auto}}
+#pm-owe:not([hidden])~#pm-kpis{display:none}
 </style>
 </head>
 <body>
@@ -2691,7 +2699,7 @@ button.kp-t{cursor:pointer}
           <button type="button" role="tab" id="t-today" data-tab="today" aria-controls="p-today" aria-selected="false">Today</button>
           <button type="button" role="tab" id="t-bookings" data-tab="bookings" aria-controls="p-bookings" aria-selected="false">Bookings</button>
           <button type="button" role="tab" id="t-money" data-tab="money" aria-controls="p-money" aria-selected="false">Money <span class="ad-count on" id="mo-count" hidden></span></button>
-          <button type="button" role="tab" id="t-payments" data-tab="payments" aria-controls="p-payments" aria-selected="false">Bank check <span class="ad-count" id="pm-count" hidden></span></button>
+          <button type="button" role="tab" id="t-payments" data-tab="payments" aria-controls="p-payments" aria-selected="false">Payments <span class="ad-count" id="pm-count" hidden></span></button>
           <button type="button" role="tab" id="t-marketing" data-tab="marketing" aria-controls="p-marketing" aria-selected="false">Marketing</button>
           <button type="button" role="tab" id="t-activity" data-tab="activity" aria-controls="p-activity" aria-selected="false">Activity</button>
         </div>
@@ -2710,7 +2718,7 @@ button.kp-t{cursor:pointer}
           <summary>How do I…?</summary>
           <dl class="ad-how">
             <dt>See what to do for a party</dt><dd>Tap it anywhere on this dashboard. <b>Next step</b> at the top says what to do, with the button to do it.</dd>
-            <dt>Record money received</dt><dd>Open the party → <b>Payments</b>. The first payment is the deposit, even if it’s the full amount.</dd>
+            <dt>Record money received</dt><dd><b>Payments</b> → <b>Record payment</b> beside their name. It doesn’t matter if it’s a deposit or the full amount.</dd>
             <dt>Change the price</dt><dd>Open the party → <b>Bill &amp; invoice</b> → <b>Change the bill</b>. If they’ve already said yes, the new invoice is made straight away.</dd>
             <dt>Get an invoice</dt><dd>Open the party → <b>Bill &amp; invoice</b> → <b>Download</b> or <b>Email to customer</b>.</dd>
             <dt>See the real profit</dt><dd>Open the party → <b>Costs &amp; profit</b>, and add who worked and anything else you paid for.</dd>
@@ -2722,10 +2730,6 @@ button.kp-t{cursor:pointer}
 
         <section class="ad-panel" id="p-bookings" data-panel="bookings" role="tabpanel" aria-labelledby="t-bookings" hidden>
           <h2 class="ad-sr">Bookings</h2>
-        <div class="ad-filter" role="group" aria-label="Show bookings">
-          <button type="button" class="chip on" data-b="upcoming">Upcoming</button><button type="button" class="chip" data-b="past">Past</button><button type="button" class="chip" data-b="all">All</button>
-          <label class="ad-stage"><span class="ad-sr">Stage</span><select id="b-stage"><option value="">Any stage</option><option value="pending">🟡 Waiting for vendors</option><option value="ready">🟠 Ask for deposit</option><option value="booked">🔵 Deposit paid</option><option value="paid">🟢 Paid in full</option></select></label>
-        </div>
         <div class="ad-books" id="ad-books"></div>
 
         <details class="ad-fold ad-calfold" id="ad-calfold" open><summary>Calendar</summary>
@@ -2771,6 +2775,7 @@ button.kp-t{cursor:pointer}
         </section>
 
         <section class="ad-panel" id="p-payments" data-panel="payments" role="tabpanel" aria-labelledby="t-payments" hidden>
+          <div id="pm-owe" hidden><h2 class="ad-h2">Not paid yet <span id="pm-owed"></span></h2><ul class="pm-list" id="pm-owe-list"></ul><h2 class="ad-h2">Money received</h2></div>
           <div class="mo-top"><div class="mo-nav"><button type="button" class="ad-cal-nav" id="pm-prev" aria-label="Previous month">‹</button><h2 id="pm-title"></h2><button type="button" class="ad-cal-nav" id="pm-next" aria-label="Next month">›</button></div><span class="ad-bar-btns"><button type="button" class="chip" id="pm-all" aria-pressed="true">All time</button><button type="button" class="chip" id="pm-csv">Download for Excel</button></span></div>
           <p class="pm-where"><b>Where to check:</b> all payments go to the <b>WCC UEN</b> (Woodlands Civic Centre) bank account.</p>
           <div class="kp" id="pm-kpis"></div>
@@ -3284,6 +3289,7 @@ button.kp-t{cursor:pointer}
       ps.appendChild(r);
     });
     if (b.state !== 'lost') {
+      if (b.balanceCents > 0) { var lr = el('div', 'mg-row mg-left'); lr.appendChild(el('b', null, 'Still to pay')); lr.appendChild(el('b', null, money(b.balanceCents))); ps.appendChild(lr); }
       // The first payment is always stored as the deposit, even when it's the full amount, so there's nothing to choose
       var firstPay = !(b.paidCents > 0), pf = el('div', 'mg-pay'), pg = el('div', 'mg-grid'); ps = sec(pane.payments, 'Add a payment');
       function pfield(lab, i){ var l = el('label'); l.appendChild(el('span', null, lab)); l.appendChild(i); pg.appendChild(l); return i; }
@@ -3524,7 +3530,7 @@ button.kp-t{cursor:pointer}
   function today(){
     var box = $('today-kpis'); box.textContent = ''; var m = last.today.slice(0, 7), held = going().filter(function(b){ return b.ended && b.date.slice(0, 7) === m; }), miss = gaps(held), all = going(), owe = all.filter(function(b){ return b.balanceCents > 0; }), un = unseen();
     tile(box, miss.length ? 'Made this month, before some costs' : 'Profit this month', money(total(held, function(b){ return b.earned.profitCents; })), miss.length ? 'Missing: ' + miss.join(', ') : held.length + (held.length === 1 ? ' party' : ' parties') + ' held', 'main', function(){ mo = m; earnings(); tab('money'); });
-    tile(box, 'Still to collect', money(total(owe, function(b){ return b.balanceCents; })), owe.length + (owe.length === 1 ? ' booking' : ' bookings'), '', function(){ tab('bookings'); setBooks('all', 'booked'); });
+    tile(box, 'Still to collect', money(total(owe, function(b){ return b.balanceCents; })), owe.length + (owe.length === 1 ? ' booking' : ' bookings'), '', function(){ tab('payments'); });
     tile(box, 'Not seen in the bank yet', money(total(un, function(x){ return x.p.cents; })), un.length + (un.length === 1 ? ' payment' : ' payments') + ' to check', un.length ? 'chk' : '', function(){ tab('payments'); });
     var next = (last.bookings || []).filter(function(b){ return !b.ended && b.date >= last.today && b.state !== 'lost'; }), ul = $('ad-next'); ul.textContent = '';
     next.slice(0, 6).forEach(function(b){ var li = el('li'), a = el('button', 'td-row st-' + b.state); a.type = 'button'; a.appendChild(el('b', null, shortDay(b.date) + ', ' + clock(b.start) + ' – ' + clock(b.end))); a.appendChild(el('small', null, who(b) + ' · ' + b.participants + ' people · ' + STAGE[b.state])); a.addEventListener('click', function(){ openManage(b.ref); }); li.appendChild(a); ul.appendChild(li); });
@@ -3563,7 +3569,19 @@ button.kp-t{cursor:pointer}
   var sgDay = function(iso){ return new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10); };
   var nameOf = function(b){ return b.companyName ? b.companyName + ' (' + b.first + ')' : b.first; };
   function payRows(){ return rowsOfPay().filter(function(x){ return !pmMonth || x.day.slice(0, 7) === pmMonth; }); }
+  // Everyone who still has something to pay, with the button to record it (not shown to the accountant)
+  function owing(){
+    var own = last.role !== 'accountant', t = last.today, list = own ? (last.bookings || []).filter(function(b){ return b.balanceCents > 0 && (b.state === 'booked' || (b.state === 'ready' && b.date >= t)); }) : [], ul = $('pm-owe-list');
+    $('pm-owe').hidden = !own; $('pm-owed').textContent = list.length ? money(total(list, function(b){ return b.balanceCents; })) : ''; ul.textContent = '';
+    if (!list.length) ul.appendChild(el('li', 'ad-empty', 'Everyone has paid. 🎉'));
+    list.forEach(function(b){
+      var li = el('li', 'pm-row'), l = el('div'), a = el('div', 'pm-acts'), x = btn('Record payment', 'go', function(){ openManage(b.ref, 'payments'); }); x.setAttribute('aria-label', 'Record payment: ' + who(b) + ', ' + shortDay(b.date));
+      l.appendChild(el('b', null, who(b))); l.appendChild(el('small', null, 'Party ' + shortDay(b.date) + ' · ' + (b.paidCents > 0 ? 'paid ' + money(b.paidCents) + ' of ' + money(b.dueCents) : 'nothing paid yet')));
+      li.appendChild(l); li.appendChild(el('b', 'pm-amt', money(b.balanceCents) + ' left')); a.appendChild(x); li.appendChild(a); ul.appendChild(li);
+    });
+  }
   function payments(){
+    owing();
     var un = unseen().length, c = $('pm-count'); c.hidden = !un; c.textContent = un; c.classList.toggle('on', un > 0);
     $('pm-title').textContent = pmMonth ? monthName(pmMonth) : 'All payments'; $('pm-all').classList.toggle('on', !pmMonth); $('pm-all').setAttribute('aria-pressed', !pmMonth);
     var rows = payRows(), real = rows.filter(function(x){ return x.p.kind !== 'reversal' && !x.p.reversed; }), seen = real.filter(function(x){ return x.p.bank; }), todo = real.filter(function(x){ return !x.p.bank; }), diff = seen.filter(function(x){ return x.p.bank.cents !== x.p.cents; });
@@ -3599,14 +3617,14 @@ button.kp-t{cursor:pointer}
   });
 
   /* ---------- Bookings: calendar, to-dos and one card per party ---------- */
-  var calMonth = null, bookFilter = 'upcoming', stageFilter = '';
+  var calMonth = null, olderOpen = false;
   var shortDay = function(d){ return new Date(d + 'T00:00').toLocaleDateString('en-SG', {weekday:'short', day:'numeric', month:'short'}); };
   var STAGE = { pending:'🟡 Waiting for vendors', ready:'🟠 Ask for deposit', booked:'🔵 Deposit paid', paid:'🟢 Paid in full', lost:'Didn’t book' };
   var longDay = function(d){ return new Date(d + 'T00:00').toLocaleDateString('en-SG', {weekday:'short', day:'numeric', month:'short', year:'numeric'}); };
   var clock = function(t){ if (!t) return ''; var h = +t.slice(0, 2); return (h % 12 || 12) + ':' + t.slice(3) + (h < 12 ? ' am' : ' pm'); };
   var who = function(b){ return b.companyName ? b.companyName + ' (' + b.first + ')' : b.first; };
   function bookings(){
-    var all = (last.bookings || []).filter(function(b){ return b.state !== 'lost' || bookFilter === 'all'; }), today = last.today;
+    var all = (last.bookings || []).filter(function(b){ return b.state !== 'lost'; }), today = last.today;
     // To-do list: open steps for every party that isn't lost, soonest party first
     var tl = $('ad-todo'), later = $('ad-todo-later'), n = 0, nl = 0; later.textContent = ''; tl.textContent = '';
     (last.rewards || []).filter(function(r){ return r.status === 'owed'; }).forEach(function(r){ n++; var li = el('li'), a = el('button', 'td-row'); a.type = 'button'; a.appendChild(el('b', null, 'Send ' + r.referrerFirst + ' their free-squishy voucher ' + r.voucher)); a.appendChild(el('small', null, 'Thank-you for referring ' + r.friendFirst)); a.addEventListener('click', function(){ tab('marketing'); $('ad-rewards').scrollIntoView({ block:'center' }); }); li.appendChild(a); tl.appendChild(li); });
@@ -3638,15 +3656,18 @@ button.kp-t{cursor:pointer}
       cal.appendChild(cell);
     }
     // Cards
-    var list = (last.bookings || []).filter(function(b){
-      if (stageFilter && b.state !== stageFilter) return false;
-      if (bookFilter === 'all') return true; if (b.state === 'lost') return false;
-      return bookFilter === 'past' ? b.date < today : b.date >= today;
-    });
-    if (bookFilter === 'past') list.reverse();
-    var box = $('ad-books'); box.textContent = '';
-    if (!list.length) { box.appendChild(el('p', 'ad-empty ad-book-empty', 'No bookings here yet.')); return; }
-    list.forEach(function(b){
+    // No filters: what's coming up, past parties that still need something, and everything else folded away
+    var up = [], open = [], old = [], box = $('ad-books'); box.textContent = '';
+    (last.bookings || []).forEach(function(b){ (b.state === 'lost' ? old : b.date >= today ? up : b.todos.length || (b.state === 'booked' && b.balanceCents > 0) ? open : old).push(b); });
+    if (!up.length && !open.length && !old.length) { box.appendChild(el('p', 'ad-empty ad-book-empty', 'No bookings here yet.')); return; }
+    if (open.length) { box.appendChild(el('h3', 'ad-books-h', 'Party’s over, still to finish')); open.forEach(function(b){ cardOf(b, box); }); }
+    box.appendChild(el('h3', 'ad-books-h', 'Coming up')); if (!up.length) box.appendChild(el('p', 'ad-empty ad-book-empty', 'No parties coming up.')); up.forEach(function(b){ cardOf(b, box); });
+    if (old.length) {
+      var od = el('details', 'ad-older'), og = el('div', 'ad-books'); od.id = 'ad-older'; od.open = olderOpen; od.addEventListener('toggle', function(){ olderOpen = od.open; });
+      od.appendChild(el('summary', null, 'Finished or didn’t book (' + old.length + ')')); old.reverse().forEach(function(b){ cardOf(b, og); }); od.appendChild(og); box.appendChild(od);
+    }
+  }
+  function cardOf(b, box){
       // A compact tile: when, who, stage, the one next step. Everything else is one tap away, in the party itself.
       var c = el('article', 'ad-tile-b st-' + b.state); c.id = 'bk-' + b.ref;
       var top = el('div', 'tb-top');
@@ -3675,8 +3696,7 @@ button.kp-t{cursor:pointer}
         b.vendors.forEach(function(v){ chips.appendChild(el('span', 'tb-chip ' + (v.ok ? 'ok' : 'wait'), (v.ok ? '✓ ' : '… ') + v.name)); });
         c.appendChild(chips);
       }
-      var mb = el('button', 'btn btn-ghost tb-manage', 'Open'); mb.type = 'button'; mb.setAttribute('aria-label', 'Open ' + who(b) + ', ' + shortDay(b.date)); mb.addEventListener('click', function(){ openManage(b.ref); }); c.appendChild(mb); box.appendChild(c);
-    });
+      var mb = el('button', 'btn btn-primary tb-manage', 'Open: bill, payments & costs'); mb.type = 'button'; mb.setAttribute('aria-label', 'Open ' + who(b) + ', ' + shortDay(b.date)); mb.addEventListener('click', function(){ openManage(b.ref); }); c.appendChild(mb); box.appendChild(c);
   }
   // Test bookings can be removed for good: payments, history and contact details go too. Only a line in Activity is kept.
   // The small bin icon at the top right of each booking card. Built with DOM calls, no innerHTML.
@@ -3702,9 +3722,6 @@ button.kp-t{cursor:pointer}
   var when2 = function(s){ return new Date(s).toLocaleString('en-SG', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}); };
   $('cal-prev').addEventListener('click', function(){ var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 2; if (m < 0) { m = 11; y--; } calMonth = y + '-' + (m < 9 ? '0' : '') + (m + 1); bookings(); });
   $('cal-next').addEventListener('click', function(){ var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7); if (m > 11) { m = 0; y++; } calMonth = y + '-' + (m < 9 ? '0' : '') + (m + 1); bookings(); });
-  function setBooks(f, st){ bookFilter = f; stageFilter = st; $('b-stage').value = st; document.querySelectorAll('.chip[data-b]').forEach(function(x){ x.classList.toggle('on', x.dataset.b === f); }); if (last) bookings(); }
-  document.querySelectorAll('.chip[data-b]').forEach(function(b){ b.addEventListener('click', function(){ setBooks(b.dataset.b, stageFilter); }); });
-  $('b-stage').addEventListener('change', function(){ setBooks(bookFilter, $('b-stage').value); });
 
   function load(){
     var err = $('ad-error'); err.hidden = true;

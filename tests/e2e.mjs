@@ -284,7 +284,7 @@ try {
   const lostRef = st2.recent.find((q) => q.ref !== lastRef).ref;
   const dp2 = await browser.newPage(); dp2.on('dialog', (d) => d.accept()); await dp2.setExtraHTTPHeaders({ 'X-Forwarded-For': '10.0.5.5' }); // its own rate-limit bucket
   await dp2.goto(BASE + '/admin.html'); await dp2.fill('#ad-pass', 'test-dashboard-pass'); await dp2.click('#ad-login button');
-  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('#t-bookings'); await dp2.click('[data-b="all"]');
+  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('#t-bookings');
   const tileOf = dp2.locator('#ad-manage'); await dp2.click(`#bk-${lostRef} .tb-manage`); await dp2.click('#mgt-history');
   const posted = dp2.waitForResponse((r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST', { timeout: 5000 });
   await tileOf.locator('.tb-acts button', { hasText: 'Didn’t book' }).click(); assert.equal((await posted).status(), 200);
@@ -600,9 +600,18 @@ try {
       await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', OWN); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])'); await dp.fill('#ad-by', 'Tester'); await dp.locator('#ad-by').blur();
       assert.ok((await dp.textContent('#today-kpis')).includes('Still to collect') && await dp.isVisible('#ad-todo') && !(await dp.isVisible('#ad-books'))); await shot('today');
       await dp.click('#t-bookings'); assert.ok(await dp.isVisible('#ad-books')); await shot('bookings');
+      // Past parties: one that still owes stays in view, finished and lost ones fold away
+      const real = await get(), past = structuredClone(real), [pa, pb, pc] = past.bookings; for (const [q, state, bal] of [[pa, 'booked', 15500], [pb, 'paid', 0], [pc, 'lost', 0]]) Object.assign(q, { date: '2026-12-01', state, balanceCents: bal, todos: bal ? ['Balance overdue: $155.00'] : [] });
+      await dp.route('**/api/admin', (r) => r.fulfill({ json: past })); await dp.click('#ad-refresh'); await dp.waitForSelector('#ad-older');
+      assert.ok((await dp.textContent('#ad-books > h3')).includes('still to finish') && await dp.isVisible('#bk-' + pa.ref) && !(await dp.isVisible('#bk-' + pb.ref))); await dp.click('#ad-older > summary'); assert.ok(await dp.isVisible('#bk-' + pb.ref) && await dp.isVisible('#bk-' + pc.ref)); await shot('past');
+      await dp.unroute('**/api/admin'); await dp.click('#ad-refresh'); await dp.waitForSelector('#ad-older', { state: 'detached' });
+
       await dp.click('#t-money'); assert.ok((await dp.textContent('#mo-kpis')).includes('Profit') || (await dp.textContent('#mo-kpis')).includes('Left so far')); await shot('money');
-      await dp.click('#t-payments'); assert.ok((await dp.textContent('#pm-list')).includes('Steph'));
-      await shot('payments'); await dp.locator('.pm-row', { hasText: 'Steph' }).getByText('✓ Seen in bank').click(); await dp.waitForFunction(() => !document.querySelector('#pm-list').textContent.includes('Steph'));
+      await dp.click('#t-payments'); assert.ok((await dp.textContent('#pm-list')).includes('Steph')); assert.equal(await dp.locator('#p-bookings .ad-filter').count(), 0);
+      const owed = (await get()).bookings.filter((q) => q.state === 'booked' && q.balanceCents > 0), orow = dp.locator('#pm-owe-list .pm-row').first(); assert.ok(owed.length && await dp.locator('#pm-owe-list .pm-row').count() >= owed.length);
+      assert.ok((await orow.textContent()).includes('$' + (owed[0].balanceCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' left')); await orow.getByText('Record payment').click(); assert.ok(await dp.isVisible('#mg-amt') && (await dp.textContent('.mg-left')).includes('Still to pay')); await dp.locator('.mg-top button').click();
+     
+      await shot('payments'); await dp.locator('#pm-list .pm-row', { hasText: 'Steph' }).getByText('✓ Seen in bank').click(); await dp.waitForFunction(() => !document.querySelector('#pm-list').textContent.includes('Steph'));
       const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#pm-csv')]); const csv = fs.readFileSync(await dl.path(), 'utf8'); assert.ok(csv.includes(ref) && csv.includes('PayNow') && csv.includes('"500.00"'));
       ok('Payments: one tap ticks a payment off the “To check” list, and the list downloads for Excel');
       await dp.goto(B3 + '/admin.html#manage=' + ref); await dp.reload(); await dp.waitForSelector('#ad-manage[open]'); await dp.click('#mg-change > summary'); await dp.click('.mg-amend summary'); await dp.waitForTimeout(100);
@@ -632,7 +641,7 @@ try {
       for (const t of ['today', 'bookings', 'money', 'payments', 'marketing', 'activity']) { await dp.click('#t-' + t); assert.ok(await dp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' is too wide on a phone'); await shot('m-' + t); }
       ok('every tab fits a phone');
       await dp.evaluate(() => sessionStorage.clear()); await dp.setViewportSize({ width: 1280, height: 900 }); await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', ACC); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])');
-      assert.ok((await dp.textContent('.pm-where')).includes('WCC UEN') && await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
+      assert.ok((await dp.textContent('.pm-where')).includes('WCC UEN') && await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#pm-owe')) && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
       ok('the accountant’s password opens just the Payments page');
     } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
 
