@@ -179,6 +179,10 @@ export default async function handler(req, res) {
         case 'revision': {
           const n = Number(b.n);
           if (b.step === 'send') return res.status(200).json({ ok: true, revision: await sendRevision(ref, n, b.by) });
+          if (b.step === 'agree') {
+            const { invoice, ...revision } = await stepRevision(ref, { n, step: 'agree', by: b.by });
+            return res.status(200).json({ ok: true, revision, invoice: { n: invoice.n, no: invoice.no }, telegram: await invoiceToTelegram(ref, invoice.n, cleanBy(b.by), revision.diff) });
+          }
           return res.status(200).json({ ok: true, revision: await stepRevision(ref, { n, step: b.step, vendor: b.vendor, reason: b.reason, by: b.by }) });
         }
         case 'reward': {

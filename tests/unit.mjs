@@ -1,5 +1,6 @@
 // Unit tests for server pricing, validation and the Telegram message.
 import assert from 'node:assert/strict';
+import { partyCosts } from '../lib/costs.js';
 import { extraSetName, priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
 import { giftItemName } from '../lib/gift.js';
 import { validateRequest, RequestError } from '../lib/validate.js';
@@ -189,6 +190,14 @@ t('quotation package line costs exactly the same as the itemised breakdown', () 
   assert.ok(!fam.includes('1 extra ') && xq({ extraSet: true }).includes('1 extra ') && !xq({ extraSet: true }).includes('every booking'));
   assert.ok(!xq({ invoice, paidCents: 0 }).includes('1 extra ') && !xq({ invoice, paidCents: 0, extraSet: true }).includes('1 extra '));
 });
+t('kits cost $4 for a Jelly, $4 for a Crunchy and $8 for a Duo until changed on the dashboard', () => {
+  const kits = (experience, settings = {}, more = {}) => partyCosts({ participants: 10, extraSet: false, totalCents: 50000, plan: { activity: 'squishy', experience, clicker: 0 }, lines: { addons: [] }, ...more }, settings);
+  assert.deepEqual(['jelly', 'crunchy', 'both'].map((e) => kits(e).kitsCents), [4000, 4000, 8000]);
+  assert.deepEqual(kits('jelly').missing, ['manpower']); assert.equal(kits('both', { duoCents: 750 }).kitsCents, 7500);
+  assert.equal(kits('jelly', {}, { extraSet: true }).kitsCents, 4400); assert.equal(kits('both', {}, { costs: { kitsCents: 9900 } }).kitsCents, 9900);
+  const both = kits('both', { clickerCents: 500 }, { plan: { activity: 'both', experience: 'both', clicker: 9 } }); assert.equal(both.kitsCents, 13000);
+  assert.ok(kits('both', {}, { plan: { activity: 'both', experience: 'both', clicker: 9 } }).missing.includes('clicker cost'));
+});
 t('a revision keeps the quoted unit prices for items already on the booking', () => {
   const p = { participants: 15, experience: 'both', wax: false, addons: [] }, rates = ratesOf(p);
   rates.exp.both = 2000; // as if the Duo was $20 when quoted
@@ -208,7 +217,7 @@ t('scorecard: paid parties, revenue, contribution, CAC by touchpoint and ROI fol
     { ref: 'D', at: at('2026-10-14'), date: '2026-11-30', participants: 8, totalCents: 24000, via: '', source: 'instagram', lines: L(24000, []) },
   ];
   const life = { A: { confirmed: 'x', paid: 'x' }, B: { confirmed: 'x' }, C: { confirmed: 'x' }, D: { lost: 'x' } };
-  const settings = Score.cleanSettings({ pilotStart: '2026-10-01', pilotEnd: '2026-10-21', targetParties: 4, kitCents: 500, staffCents: 5000, partnerCostPct: 80, rewardCents: 600, capsulePrintCents: 2000, adSpendCents: 3000, junk: 'x', staffCentsx: 1 });
+  const settings = Score.cleanSettings({ pilotStart: '2026-10-01', pilotEnd: '2026-10-21', targetParties: 4, jellyCents: 500, crunchyCents: 500, duoCents: 500, staffCents: 5000, partnerCostPct: 80, rewardCents: 600, capsulePrintCents: 2000, adSpendCents: 3000, junk: 'x', staffCentsx: 1 });
   assert.equal(settings.junk, undefined);
   const days = { '2026-10-05': { capsule_scan: 30, visit_direct: 10 }, '2026-10-12': { link_open: 4, visit_instagram: 6 } };
   const s = Score.buildScorecard({ books, life, codes: { 'ANN-AB12': { ref: 'A' } }, rewards: [{ friendRef: 'B', status: 'owed', at: at('2026-10-12') }], days, settings, today: '2026-10-28' });
@@ -244,7 +253,7 @@ t('scorecard targets: plan defaults until changed, markers on/close/off, and a C
   assert.deepEqual(Score.cleanSettings({ targetK: '0.25', targetAvgRev: 'x', targetMarginPct: 150 }), { targetK: 0.25 }); // decimals allowed, bad values dropped
   const at = (d) => d + 'T02:00:00.000Z';
   const books = [{ ref: 'A', at: at('2026-10-05'), date: '2026-10-10', participants: 10, totalCents: 33000, via: '', source: 'outlet', lines: { squishyCents: 33000, addons: [] } }];
-  const settings = { pilotStart: '2026-10-01', pilotEnd: '2026-11-11', kitCents: 450, staffCents: 6000, outletPrintCents: 3000 };
+  const settings = { pilotStart: '2026-10-01', pilotEnd: '2026-11-11', jellyCents: 450, staffCents: 6000, outletPrintCents: 3000 };
   const s = Score.buildScorecard({ books, life: { A: { confirmed: 'x' } }, codes: {}, rewards: [], days: { '2026-10-05': { visit_outlet: 40 } }, settings, today: '2026-10-28' });
   // gross profit 33000 − 4500 − 6000 = 22500; CAC ceiling = 22500 ÷ 3 = 7500; actual CAC 3000 → on target
   assert.deepEqual(s.cacCeiling, { cents: 7500, fromActual: true, grossProfitCents: 22500 });
@@ -467,7 +476,7 @@ t('A/B table: phones, requests, paid per 100 scans, gift cost ($10 vs $4 squishy
   assert.equal(a.profitPer100Cents, 160000); assert.equal(b.profitPer100Cents, 346000); assert.equal(s.ab.lead, 'B'); assert.equal(s.ab.enough, false);
   assert.deepEqual(s.ab.outlets.map((o) => [o.key, o.scans, o.requests, o.paid]), [['wcc', 25, 2, 2], ['plq', 10, 1, 0], ['epm', 5, 1, 1]]);
   // the owner's own squishy cost, and with party costs the squishy is taken off contribution
-  const s2 = Score.buildScorecard({ books, life, codes: {}, rewards: [], days, settings: Score.cleanSettings({ pilotStart: '2026-10-01', pilotEnd: '2026-10-21', kitCents: 500, staffCents: 5000, bonusCostCents: 600 }), today: '2026-10-28' });
+  const s2 = Score.buildScorecard({ books, life, codes: {}, rewards: [], days, settings: Score.cleanSettings({ pilotStart: '2026-10-01', pilotEnd: '2026-10-21', jellyCents: 500, crunchyCents: 500, duoCents: 500, staffCents: 5000, bonusCostCents: 600 }), today: '2026-10-28' });
   const b2 = s2.ab.arms[1];
   assert.equal(b2.giftCostCents, 1200); assert.equal(s2.ab.profitIs, 'contribution');
   assert.equal(b2.profitCents, (33000 - 5000 - 5000 - 600) + (37000 - 6000 - 5000 - 600)); // revenue − kits − staff − free squishy
