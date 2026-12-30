@@ -17,51 +17,39 @@ __HEADER__
 
       <dialog class="ad-dlg" id="ad-manage" aria-labelledby="mg-h"><div class="mg" id="mg"></div></dialog>
       <div id="ad-body" hidden>
-        <div class="ad-bar" id="ad-bar"><p class="ad-note" id="ad-note"></p><span class="ad-bar-btns"><label class="ad-by">You are <input id="ad-by" maxlength="40" autocomplete="name" placeholder="your name"></label><button class="btn btn-ghost" type="button" id="ad-refresh">Refresh</button></span></div>
+        <div class="ad-bar" id="ad-bar"><p class="ad-note" id="ad-note"></p><span class="ad-bar-btns"><button class="btn btn-ghost" type="button" id="ad-refresh">Refresh</button></span></div>
         <div class="ad-tabs" role="tablist" aria-label="Dashboard" id="ad-tabs">
-          <button type="button" role="tab" id="t-today" data-tab="today" aria-controls="p-today" aria-selected="false">Today</button>
-          <button type="button" role="tab" id="t-bookings" data-tab="bookings" aria-controls="p-bookings" aria-selected="false">Bookings</button>
-          <button type="button" role="tab" id="t-money" data-tab="money" aria-controls="p-money" aria-selected="false">Money <span class="ad-count on" id="mo-count" hidden></span></button>
-          <button type="button" role="tab" id="t-payments" data-tab="payments" aria-controls="p-payments" aria-selected="false">Payments <span class="ad-count" id="pm-count" hidden></span></button>
-          <button type="button" role="tab" id="t-marketing" data-tab="marketing" aria-controls="p-marketing" aria-selected="false">Marketing</button>
-          <button type="button" role="tab" id="t-activity" data-tab="activity" aria-controls="p-activity" aria-selected="false">Activity</button>
+          <button type="button" role="tab" id="t-customers" data-tab="customers" aria-controls="p-customers" aria-selected="false">Customers</button>
+          <button type="button" role="tab" id="t-money" data-tab="money" aria-controls="p-money" aria-selected="false">Money</button>
+          <button type="button" role="tab" id="t-more" data-tab="more" aria-controls="p-more" aria-selected="false">More</button>
         </div>
 
-        <section class="ad-panel" id="p-today" data-panel="today" role="tabpanel" aria-labelledby="t-today" hidden>
-          <div class="kp" id="today-kpis"></div>
-          <div class="ad-two">
-            <div class="ad-todo-box">
-              <h2 class="ad-h3">To do <span class="ad-count" id="todo-count">0</span></h2>
-              <ul class="ad-todo" id="ad-todo"></ul>
-              <details class="ad-later" id="ad-later" hidden><summary></summary><ul class="ad-todo" id="ad-todo-later"></ul></details>
-            </div>
-            <div class="ad-todo-box"><h2 class="ad-h3">Next parties</h2><ul class="ad-todo" id="ad-next"></ul></div>
-          </div>
-        <details class="ad-guide" id="ad-guide">
-          <summary>How do I…?</summary>
-          <dl class="ad-how">
-            <dt>See what to do for a party</dt><dd>Tap it anywhere on this dashboard. <b>Next step</b> at the top says what to do, with the button to do it.</dd>
-            <dt>Record money received</dt><dd><b>Payments</b> → <b>Record payment</b> beside their name. It doesn’t matter if it’s a deposit or the full amount.</dd>
-            <dt>Change the price</dt><dd>Open the party → <b>Bill &amp; invoice</b> → <b>Change the bill</b>. If they’ve already said yes, the new invoice is made straight away.</dd>
-            <dt>Get an invoice</dt><dd>Open the party → <b>Bill &amp; invoice</b> → <b>Download</b> or <b>Email to customer</b>.</dd>
-            <dt>See the real profit</dt><dd>Open the party → <b>Costs &amp; profit</b>, and add who worked and anything else you paid for.</dd>
-            <dt>Fix a mistake</dt><dd>Payments: <b>Reverse</b>. Steps like “Contacted”: open the party → <b>Details</b> and tap the ticked button.</dd>
-          </dl>
-          <p class="ad-fine">Telegram sends your to-do list every morning at 9am. <button class="mini" type="button" id="ad-digest">Send it now</button></p>
-        </details>
+        <button type="button" class="ad-back" id="ad-back" hidden>‹ Back</button>
+
+        <section class="ad-panel" id="p-customers" data-panel="customers" role="tabpanel" aria-labelledby="t-customers" hidden>
+          <h2 class="ad-sr">Customers</h2>
+          <p class="mg-ok" id="cu-ok" role="status" hidden></p>
+          <ul class="cu-list" id="cu-rewards" hidden></ul>
+          <div id="cu"></div>
         </section>
 
-        <section class="ad-panel" id="p-bookings" data-panel="bookings" role="tabpanel" aria-labelledby="t-bookings" hidden>
-          <h2 class="ad-sr">Bookings</h2>
-        <div class="ad-books" id="ad-books"></div>
+        <section class="ad-panel" id="p-more" data-panel="more" role="tabpanel" aria-labelledby="t-more" hidden>
+          <h2 class="ad-sr">More</h2>
+          <div class="mr-menu">
+            <button type="button" data-go="payments"><b>Bank check</b><small id="mr-bank">Tick the money that reached the bank</small></button>
+            <button type="button" data-go="calendar"><b>Calendar</b><small>All parties, month by month</small></button>
+            <button type="button" data-go="marketing"><b>Referral links &amp; marketing</b><small>Make a link, rewards, how you’re doing</small></button>
+            <button type="button" data-go="activity"><b>Activity</b><small>Everything that happened on the site</small></button>
+          </div>
+          <p class="mr-foot"><label class="ad-by">You are <input id="ad-by" maxlength="40" autocomplete="name" placeholder="your name"></label> <button class="mini" type="button" id="ad-digest">Send to-do list to Telegram</button></p>
+        </section>
 
-        <details class="ad-fold ad-calfold" id="ad-calfold" open><summary>Calendar</summary>
+        <section class="ad-panel" id="p-calendar" data-panel="calendar" role="tabpanel" aria-labelledby="t-more" hidden>
           <div class="ad-cal-box">
             <div class="ad-cal-head"><button type="button" class="ad-cal-nav" id="cal-prev" aria-label="Previous month">‹</button><b id="cal-title"></b><button type="button" class="ad-cal-nav" id="cal-next" aria-label="Next month">›</button></div>
             <div class="ad-cal" id="ad-cal"></div>
             <p class="ad-legend"><span class="k st-pending"></span>Waiting for vendors <span class="k st-ready"></span>Ask for deposit <span class="k st-booked"></span>Deposit paid <span class="k st-paid"></span>Paid in full</p>
           </div>
-        </details>
         </section>
 
         <section class="ad-panel" id="p-money" data-panel="money" role="tabpanel" aria-labelledby="t-money" hidden>
@@ -69,9 +57,8 @@ __HEADER__
           <p class="sc-warn" id="mo-warn" hidden></p>
           <div class="kp kp-3" id="mo-kpis"></div>
           <p class="ad-fine" id="mo-ahead"></p>
-          <div class="mo-grid"><div><h3 class="ad-h3">Party by party</h3><p class="mo-todo" id="mo-todo" hidden></p><ul class="mo-list" id="mo-list"></ul></div>
-          <div><h3 class="ad-h3">Where the money went</h3><dl class="mo-dl" id="mo-costs"></dl></div></div>
-          <p class="ad-fine">Only parties with a deposit, by party date. Profit is before rent, ads and printing.</p>
+          <h3 class="ad-h3">Where the money went</h3><dl class="mo-dl" id="mo-costs"></dl>
+          <p class="ad-fine">Counts parties that have paid something, by party date, before rent, ads and printing. For one party’s costs and profit, tap it under Customers.</p>
           <details class="ad-guide" id="cost-set"><summary>Your usual costs</summary>
             <form class="sc-form" id="cost-form">
               <p class="ad-fine">Used for every party until you type that party’s real costs.</p>
@@ -97,8 +84,7 @@ __HEADER__
           </details>
         </section>
 
-        <section class="ad-panel" id="p-payments" data-panel="payments" role="tabpanel" aria-labelledby="t-payments" hidden>
-          <div id="pm-owe" hidden><h2 class="ad-h2">Not paid yet <span id="pm-owed"></span></h2><ul class="pm-list" id="pm-owe-list"></ul><h2 class="ad-h2">Money received</h2></div>
+        <section class="ad-panel" id="p-payments" data-panel="payments" role="tabpanel" aria-labelledby="t-more" hidden>
           <div class="mo-top"><div class="mo-nav"><button type="button" class="ad-cal-nav" id="pm-prev" aria-label="Previous month">‹</button><h2 id="pm-title"></h2><button type="button" class="ad-cal-nav" id="pm-next" aria-label="Next month">›</button></div><span class="ad-bar-btns"><button type="button" class="chip" id="pm-all" aria-pressed="true">All time</button><button type="button" class="chip" id="pm-csv">Download for Excel</button></span></div>
           <p class="pm-where"><b>Where to check:</b> all payments go to the <b>WCC UEN</b> (Woodlands Civic Centre) bank account.</p>
           <div class="kp" id="pm-kpis"></div>
@@ -107,7 +93,7 @@ __HEADER__
           <p class="ad-fine">Tick a payment once it shows in the bank account. If less or more arrived, tap “Different amount”.</p>
         </section>
 
-        <section class="ad-panel" id="p-marketing" data-panel="marketing" role="tabpanel" aria-labelledby="t-marketing" hidden>
+        <section class="ad-panel" id="p-marketing" data-panel="marketing" role="tabpanel" aria-labelledby="t-more" hidden>
         <h2 class="ad-h2">Make a referral link</h2>
         <p class="ad-fine">Whoever books with it gets a free Jelly squishy or NOMI clicker, plus 1 extra set. New customers only. They must send their request by the “Use by” date; the party can be later.</p>
         <form class="mk-form" id="mk-form"><label>Customer’s name<input id="mk-name" maxlength="40" required autocomplete="off"></label><label class="mk-by">Use by<input id="mk-until" type="date" required></label><button type="submit" class="btn btn-primary">Make link</button></form>
@@ -218,7 +204,7 @@ __HEADER__
           </article>
         </div>
         <p class="ad-fine ad-total">All requests: <b id="n-req">0</b><span id="n-unknown"></span></p>
-        <p class="ad-fine">Test clicks before launch? <button type="button" class="mini" id="ad-reset-counts">Clear test counts</button> resets QR scans, links opened, visits and store-gift counts. Requests come off when you delete a test booking with its bin icon.</p>
+        <p class="ad-fine">Test clicks before launch? <button type="button" class="mini" id="ad-reset-counts">Clear test counts</button> resets QR scans, links opened, visits and store-gift counts. Requests come off when you delete a test booking (open it → Party details).</p>
 
         <div class="ad-chart" id="ad-chart" role="img" aria-label="Scans, link opens and requests per day for the last 14 days"></div>
         <p class="ad-legend"><span class="k k-scan"></span>QR scans <span class="k k-open"></span>Links opened <span class="k k-req"></span>Requests</p>
@@ -234,7 +220,7 @@ __HEADER__
 
         </section>
 
-        <section class="ad-panel" id="p-activity" data-panel="activity" role="tabpanel" aria-labelledby="t-activity" hidden>
+        <section class="ad-panel" id="p-activity" data-panel="activity" role="tabpanel" aria-labelledby="t-more" hidden>
         <div class="ad-filter" role="group" aria-label="Show">
           <button type="button" class="chip on" data-f="">All</button><button type="button" class="chip" data-f="scan">QR scans</button><button type="button" class="chip" data-f="open">Links opened</button><button type="button" class="chip" data-f="request">Requests</button><button type="button" class="chip" data-f="status">Contacted, vendors, deposit, paid</button>
         </div>
@@ -323,7 +309,7 @@ __FOOTER__
     $('l-rate').textContent = L.requests ? Math.round(L.confirmed / L.requests * 100) + '%' : '–';
     $('l-rate-s').textContent = L.requests ? L.confirmed + ' of ' + L.requests + ' requests' + (L.lost ? ' · ' + L.lost + ' didn’t book' : '') : 'No data yet';
     $('l-wait').textContent = L.waiting || 0; $('l-wait-tile').classList.toggle('on', !!L.waiting);
-    if (d.scorecard) scorecard(d.scorecard); events(); bookings(); today(); earnings(); payments(); if (managing) renderManage(); follow();
+    if (d.scorecard) scorecard(d.scorecard); events(); bookings(); customers(); earnings(); payments(); if (managing) renderManage(); follow();
 
     var rb = $('ad-referrers'); rb.textContent = '';
     if (!d.referrers.length) { var tr0 = el('tr'); var td0 = cell(tr0, 'No friend links opened yet.', 'ad-empty'); td0.colSpan = 5; rb.appendChild(tr0); }
@@ -489,9 +475,9 @@ __FOOTER__
 
   /* ---------- Manage one booking: amounts, payments, customer changes, revisions, history ---------- */
   var managing = null;
-  try { $('ad-by').value = sessionStorage.getItem('cc-by') || ''; } catch (e) {}
-  $('ad-by').addEventListener('change', function(){ try { sessionStorage.setItem('cc-by', $('ad-by').value.trim()); } catch (e) {} });
-  function byName(){ var v = $('ad-by').value.trim(); if (!v) { v = (prompt('Your name, for the booking history:') || '').trim(); $('ad-by').value = v; try { sessionStorage.setItem('cc-by', v); } catch (e) {} } return v; }
+  try { $('ad-by').value = localStorage.getItem('cc-by') || ''; } catch (e) {}
+  $('ad-by').addEventListener('change', function(){ try { localStorage.setItem('cc-by', $('ad-by').value.trim()); } catch (e) {} });
+  function byName(){ var v = $('ad-by').value.trim(); if (!v) { v = (prompt('Your name, for the booking history:') || '').trim(); $('ad-by').value = v; try { localStorage.setItem('cc-by', v); } catch (e) {} } return v; }
   function post(body, done){
     body.by = body.by || byName(); if (!body.by) return;
     return fetch('/api/admin', { method:'POST', headers:{ Authorization:'Bearer ' + pass, 'Content-Type':'application/json' }, body: JSON.stringify(body) })
@@ -508,37 +494,37 @@ __FOOTER__
   var cents = function(v){ var m = /^\s*(\d{1,6})(?:\.(\d{1,2}))?\s*$/.exec(v || ''); return m ? +m[1] * 100 + +(m[2] || '0').padEnd(2, '0') : NaN; };
   var OCCN = { 'family-day':'Family day', 'team-bonding':'Team bonding', 'year-end':'D&D / year-end', anniversary:'Anniversary', festive:'Festive', other:'Other event' };
   function btnR(txt, fn){ var b = el('button', 'mini', txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  function openManage(ref, part){ managing = ref; changing = part === 'change'; mgTab = changing ? 'amount' : part || 'amount'; editing = ''; renderManage(); var dl = $('ad-manage'); if (!dl.open) dl.showModal(); if (part === 'change' && $('mg-change')) { $('mg-change').scrollIntoView({ block:'start' }); if ($('mg-final')) $('mg-final').focus({ preventScroll:true }); } }
+  function openManage(ref, part){ managing = ref; changing = part === 'change'; paying = part === 'pay' ? 'list' : ''; mgTab = changing ? 'amount' : paying ? '' : part || ''; editing = ''; renderManage(); var dl = $('ad-manage'); if (!dl.open) dl.showModal(); if (part === 'change' && $('mg-change')) { $('mg-change').scrollIntoView({ block:'start' }); if ($('mg-final')) $('mg-final').focus({ preventScroll:true }); } }
   $('ad-manage').addEventListener('close', function(){ managing = null; });
   function sec(box, title){ var s = el('section', 'mg-sec'); s.appendChild(el('h3', null, title)); box.appendChild(s); return s; }
   function btn(txt, cls, fn){ var b = el('button', 'mini' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  var mgTab = 'amount', changing = false, MGT = [['amount', 'Bill & invoice'], ['payments', 'Payments'], ['costs', 'Costs & profit'], ['history', 'Details']];
+  var mgTab = '', paying = '', changing = false, MGT = [['payments', 'Payments'], ['amount', 'Price & invoice'], ['costs', 'Our costs & profit'], ['history', 'Party details']];
   function renderManage(){
     var box = $('mg'); if (!managing || !last) return; box.textContent = '';
     var b = (last.bookings || []).filter(function(x){ return x.ref === managing; })[0]; if (!b) { $('ad-manage').close(); return; }
     var top = el('div', 'mg-top'); var h = el('h2', null, who(b) + ' · ' + shortDay(b.date)); h.id = 'mg-h'; top.appendChild(h);
     top.appendChild(btn('Close', '', function(){ $('ad-manage').close(); })); box.appendChild(top);
     box.appendChild(el('p', 'mg-sub', STAGE[b.state] + ' · ' + clock(b.start) + ' – ' + clock(b.end) + ' · ' + b.participants + ' people · ' + b.experience));
+    if (paying) { box.querySelector('h2').textContent = 'How much did ' + who(b) + ' pay?'; box.appendChild(payForm(b)); return; }
     var revs = b.revisions || [], open = revs.filter(function(r){ return r.status === 'draft' || r.status === 'sent'; })[0];
 
     // Amounts
     var am = el('div', 'mg-amounts');
     function tileA(k, v, cls){ var d = el('div', 'mg-amt' + (cls ? ' ' + cls : '')); d.appendChild(el('span', null, k)); d.appendChild(el('b', null, v)); am.appendChild(d); }
-    tileA('Customer pays', money(b.dueCents)); tileA('Received', money(b.paidCents || 0));
-    tileA(b.balanceCents < 0 ? 'Paid too much' : 'Still to collect', money(Math.abs(b.balanceCents)), b.balanceCents ? 'due' : 'done');
+    tileA('Customer pays', money(b.dueCents)); tileA('Paid so far', money(b.paidCents || 0));
+    tileA(b.balanceCents < 0 ? 'Paid too much' : 'Left to pay', money(Math.abs(b.balanceCents)), b.balanceCents ? 'due' : 'done');
     box.appendChild(am);
     if (flash) { var fl = el('p', 'mg-ok', flash); fl.setAttribute('role', 'status'); box.appendChild(fl); flash = ''; }
-    if (b.state !== 'lost') box.appendChild(open ? revCard(b, open) : nextCard(b, function(k){ show(k); tb[k].scrollIntoView({ block:'start' }); }));
+    if (b.state !== 'lost') box.appendChild(open ? revCard(b, open) : nextCard(b, function(k){ show(k); fold[k].scrollIntoView({ block:'start' }); }));
 
-    // Four parts, one at a time: what they pay, what we received, what it cost us, and everything else
-    var nav = el('div', 'mg-tabs'), pane = {}, tb = {}; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'This party'); box.appendChild(nav);
-    MGT.forEach(function(t, i){
+    // Everything else is folded away; one part open at a time
+    var pane = {}, fold = {};
+    MGT.forEach(function(t){
       if (t[0] === 'costs' && b.state === 'lost') return;
-      var x = el('button', null, t[1]), p = pane[t[0]] = el('div', 'mg-pane'); x.type = 'button'; x.id = 'mgt-' + t[0]; x.setAttribute('role', 'tab'); x.setAttribute('aria-controls', 'mgp-' + t[0]); p.id = 'mgp-' + t[0]; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', x.id);
-      x.addEventListener('click', function(){ show(t[0]); }); x.addEventListener('keydown', function(e){ var ks = Object.keys(pane), n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return; var k = ks[(ks.indexOf(t[0]) + n + ks.length) % ks.length]; show(k); tb[k].focus(); });
-      tb[t[0]] = x; nav.appendChild(x); box.appendChild(p);
+      var d = fold[t[0]] = el('details', 'mg-fold'), x = el('summary', null, t[1]), p = pane[t[0]] = el('div', 'mg-pane'); x.id = 'mgt-' + t[0]; p.id = 'mgp-' + t[0];
+      x.addEventListener('click', function(e){ e.preventDefault(); show(d.open ? '' : t[0]); }); d.appendChild(x); d.appendChild(p); box.appendChild(d);
     });
-    function show(k){ if (!pane[k]) k = 'amount'; mgTab = k; Object.keys(pane).forEach(function(t){ pane[t].hidden = t !== k; tb[t].setAttribute('aria-selected', t === k); tb[t].tabIndex = t === k ? 0 : -1; }); }
+    function show(k){ mgTab = k; Object.keys(fold).forEach(function(t){ fold[t].open = t === k; }); }
     show(mgTab);
 
     // Customer change requests
@@ -582,18 +568,7 @@ __FOOTER__
     });
     if (b.state !== 'lost') {
       if (b.balanceCents > 0) { var lr = el('div', 'mg-row mg-left'); lr.appendChild(el('b', null, 'Still to pay')); lr.appendChild(el('b', null, money(b.balanceCents))); ps.appendChild(lr); }
-      // The first payment is always stored as the deposit, even when it's the full amount, so there's nothing to choose
-      var firstPay = !(b.paidCents > 0), pf = el('div', 'mg-pay'), pg = el('div', 'mg-grid'); ps = sec(pane.payments, 'Add a payment');
-      function pfield(lab, i){ var l = el('label'); l.appendChild(el('span', null, lab)); l.appendChild(i); pg.appendChild(l); return i; }
-      var amt = pfield('Amount ($)', el('input')); amt.id = 'mg-amt'; amt.inputMode = 'decimal'; amt.placeholder = 'e.g. 150.00'; if (!firstPay && b.balanceCents > 0) amt.value = (b.balanceCents / 100).toFixed(2);
-      var how = pfield('Paid by', el('select')); Object.keys(METHOD).forEach(function(k){ var op = el('option', null, METHOD[k]); op.value = k; how.appendChild(op); });
-      var on = pfield('Date paid', el('input')); on.type = 'date'; on.value = on.max = last.today;
-      var note = pfield('Note (optional)', el('input')); note.placeholder = 'e.g. PayNow ref'; note.maxLength = 200;
-      pf.appendChild(pg); var pa = el('div', 'mg-acts');
-      pa.appendChild(btn('Save payment', 'go', function(){ var c = cents(amt.value.replace(/[$,\s]/g, '')); if (!(c > 0)) { alert('Enter the amount received, e.g. 150.00'); return; } post({ action:'payment', ref:b.ref, kind:firstPay ? 'deposit' : 'payment', cents:c, note:note.value, method:how.value, paidOn:on.value || undefined }, function(){ flash = 'Payment of ' + money(c) + ' saved.'; }); }));
-      if (firstPay && b.balanceCents > 0) pa.appendChild(btn('They paid in full: ' + money(b.balanceCents), '', function(){ amt.value = (b.balanceCents / 100).toFixed(2); amt.focus(); }));
-      pf.appendChild(pa);
-      ps.appendChild(pf);
+      var ab = el('div', 'mg-acts'); ab.appendChild(btn('Add a payment', 'go', function(){ paying = 'party'; renderManage(); })); ps.appendChild(ab);
     }
 
     if (b.state !== 'lost') costsSec(pane.costs, b);
@@ -606,13 +581,31 @@ __FOOTER__
     if (!(b.history || []).length) hl.appendChild(el('li', 'mg-fine', 'Nothing yet.'));
     hs.appendChild(hl);
   }
-  /* The one thing to do now, from the same to-do list as Today and Telegram (todosFor in lib/stats.js), with its button */
+  // The only place a payment is typed in. The first one is always stored as the deposit, even when it's the full amount, so there's nothing to choose.
+  function payForm(b){
+    var first = !(b.paidCents > 0), all = b.balanceCents > 0 ? (b.balanceCents / 100).toFixed(2) : '', from = paying, f = el('form', 'mg-pay'), g = el('div', 'mg-grid');
+    function field(lab, i, cls){ var l = el('label', cls); l.appendChild(el('span', null, lab)); l.appendChild(i); g.appendChild(l); return i; }
+    if (all && first) { var pick = el('div', 'pay-all'); pick.appendChild(btn('All of it: ' + money(b.balanceCents), 'go', function(){ amt.value = all; amt.focus(); })); pick.appendChild(btn('Only some', '', function(){ amt.value = ''; amt.focus(); })); f.appendChild(pick); }
+    var amt = field('They paid ($)', el('input'), 'pay-amt'); amt.id = 'mg-amt'; amt.inputMode = 'decimal'; amt.placeholder = first ? 'e.g. 150' : ''; if (!first) amt.value = all;
+    var how = field('How', el('select')); Object.keys(METHOD).forEach(function(k){ var op = el('option', null, METHOD[k]); op.value = k; how.appendChild(op); });
+    var on = field('When', el('input')); on.type = 'date'; on.value = on.max = last.today;
+    var note = field('Note (you can leave this empty)', el('input'), 'pay-amt'); note.maxLength = 200; f.appendChild(g);
+    var a = el('div', 'mg-acts'), save = el('button', 'btn btn-primary', 'Save'); save.type = 'submit'; a.appendChild(save); if (from === 'party') a.appendChild(btn('Back', '', function(){ paying = ''; renderManage(); })); f.appendChild(a);
+    f.addEventListener('submit', function(e){ e.preventDefault(); if (save.disabled) return;
+      var c = cents(amt.value.replace(/[$,\s]/g, '')); if (!(c > 0)) { alert('Type how much they paid, e.g. 150'); amt.focus(); return; }
+      if (c > b.balanceCents && !confirm(money(c) + ' is more than the ' + money(Math.max(0, b.balanceCents)) + ' they still owe. Save it anyway?')) return;
+      save.disabled = true; var left = b.balanceCents - c;
+      var sent = post({ action:'payment', ref:b.ref, kind:first ? 'deposit' : 'payment', cents:c, note:note.value, method:how.value, paidOn:on.value || undefined }, function(){ var m = '✓ ' + who(b) + ' paid ' + money(c) + '. ' + (left > 0 ? money(left) + ' left to pay.' : 'All paid!'); paying = ''; if (from === 'party') flash = m; else { said = m; $('ad-manage').close(); } });
+      if (sent) sent.then(function(){ save.disabled = false; }); else save.disabled = false; });
+    return f;
+  }
+  /* The one thing to do now, from the same to-do list as Customers and Telegram (todosFor in lib/stats.js), with its button */
   function card(title, text){ var c = el('div', 'mg-next'); c.appendChild(el('span', 'mg-next-k', 'Next step')); c.appendChild(el('b', null, title)); if (text) c.appendChild(el('p', null, text)); c.acts = el('div', 'mg-acts'); c.appendChild(c.acts); return c; }
   function nextCard(b, go){
-    var t = b.todos.slice(), costs = b.ended && !b.costs && b.earned; if (costs) t.push('Add what this party cost'); 
+    var t = todoOf(b);
     if (!t.length) { var d = card('Nothing to do', b.state === 'paid' && !b.ended ? 'Paid in full. See you at the party!' : ''); d.className += ' done'; d.firstChild.textContent = '✓ All done'; return d; }
     var x = t[0], c = card(x, ''), v = (b.vendors || []).filter(function(q){ return !q.ok; })[0], chg = (b.changes || []).filter(function(q){ return q.status === 'open'; })[0], say = function(s){ c.insertBefore(el('p', null, s), c.acts); }, add = function(txt, cls, fn){ c.acts.appendChild(btn(txt, cls, fn)); };
-    var paidBtn = function(){ add('Add a payment', 'go', function(){ go('payments'); var a = $('mg-amt'); if (a) a.focus(); }); };
+    var paidBtn = function(){ add('They paid', 'go', function(){ paying = 'party'; renderManage(); }); };
     if (/^Customer asked for a change/.test(x) && chg) { say('“' + chg.text + '”'); add('Change the bill', 'go', function(){ changing = true; mgTab = 'amount'; renderManage(); $('mg-change').scrollIntoView({ block:'start' }); }); add('Mark handled', '', function(){ post({ action:'change-handled', ref:b.ref, changeId:chg.id }); }); }
     else if (/booking again/.test(x)) add('I’ve asked them', 'go', function(){ post({ action:'mark', ref:b.ref, status:'rebook' }); });
     else if (/^Send the care tips/.test(x)) { if (b.afterUrl) { var a = el('a', 'mini go', 'Write the message'); a.href = b.afterUrl; a.target = '_blank'; a.rel = 'noopener'; c.acts.appendChild(a); } add('I’ve sent it', '', function(e){ mark(b.ref, 'thanked', e.currentTarget); }); }
@@ -661,7 +654,7 @@ __FOOTER__
       x.title = on ? 'Recorded ' + when2(L[st[0]]) + '. Tap to undo.' : 'Mark as ' + st[1].toLowerCase(); acts.appendChild(x);
     });
     if (b.afterUrl && L.confirmed && !L.lost) { var ap = el('a', 'mini', '💌 After-party message'); ap.href = b.afterUrl; ap.target = '_blank'; ap.rel = 'noopener'; acts.appendChild(ap); }
-    s.appendChild(acts);
+    acts.appendChild(btn('Delete test booking', 'del', function(){ removeBooking(b); })); s.appendChild(acts);
   }
   // The booking's plan as it is now, ready to send back with one change
   function planNow(b){ var p = b.plan, xs = (p.extras || []).map(function(x){ return { label:x.label, qty:x.qty, cents:x.cents }; }); if (p.extra) xs.unshift({ label:p.extra.label, qty:1, cents:p.extra.cents });
@@ -800,18 +793,24 @@ __FOOTER__
   var toMin = function(t){ return +t.slice(0, 2) * 60 + +t.slice(3, 5); }, minus = function(c){ return (c ? '−' : '') + money(c); };
 
   /* ---------- Tabs, and links that open one booking (#manage=SP-…) or a tab (#payments) ---------- */
-  var TABS = ['today', 'bookings', 'money', 'payments', 'marketing', 'activity'], followed = null;
-  function tab(k){ TABS.forEach(function(t){ $('p-' + t).hidden = t !== k; var b = $('t-' + t); b.setAttribute('aria-selected', t === k); b.tabIndex = t === k ? 0 : -1; }); try { sessionStorage.setItem('cc-tab', k); } catch (e) {} }
+  var TABS = ['customers', 'money', 'more'], SUB = ['payments', 'calendar', 'marketing', 'activity'], followed = null;
+  function tab(k){
+    var up = SUB.indexOf(k) >= 0 ? 'more' : k; TABS.concat(SUB).forEach(function(t){ $('p-' + t).hidden = t !== k; });
+    TABS.forEach(function(t){ var b = $('t-' + t); b.setAttribute('aria-selected', t === up); b.tabIndex = t === up ? 0 : -1; });
+    $('ad-back').hidden = up === k || !!(last && last.role === 'accountant'); try { sessionStorage.setItem('cc-tab', k); } catch (e) {}
+  }
   TABS.forEach(function(t, i){ $('t-' + t).addEventListener('click', function(){ tab(t); });
     $('t-' + t).addEventListener('keydown', function(e){ var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return; var k = TABS[(i + n + TABS.length) % TABS.length]; tab(k); $('t-' + k).focus(); }); });
-  tab((function(){ try { var t = sessionStorage.getItem('cc-tab'); return TABS.indexOf(t) < 0 ? 'today' : t; } catch (e) { return 'today'; } })());
+  document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ tab(b.dataset.go); $('ad-back').focus(); }); });
+  $('ad-back').addEventListener('click', function(){ tab('more'); $('t-more').focus(); });
+  tab((function(){ try { var t = sessionStorage.getItem('cc-tab'); return TABS.concat(SUB).indexOf(t) < 0 ? 'customers' : t; } catch (e) { return 'customers'; } })());
   function follow(){ // once per link, so a refresh doesn't open it again
     if (followed === location.hash) return; followed = location.hash; var h = location.hash.slice(1), m = /^manage=(SP-\d{6}-[0-9A-F]{4})$/.exec(h);
-    if (TABS.indexOf(h) >= 0) tab(h);
-    if (m && (last.bookings || []).some(function(b){ return b.ref === m[1]; })) { openManage(m[1]); history.replaceState(null, '', location.pathname); followed = ''; }
+    if (TABS.concat(SUB).indexOf(h) >= 0) tab(h);
+    if (m && (last.bookings || []).some(function(b){ return b.ref === m[1]; })) { openManage(m[1], 'amount'); history.replaceState(null, '', location.pathname); followed = ''; }
   }
 
-  /* ---------- Today and Money ---------- */
+  /* ---------- Money ---------- */
   var monthName = function(m){ return new Date(m + '-01T00:00').toLocaleDateString('en-SG', { month:'long', year:'numeric' }); };
   var shift = function(m, n){ var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   var total = function(xs, f){ return xs.reduce(function(a, x){ return a + f(x); }, 0); };
@@ -819,15 +818,6 @@ __FOOTER__
   function tile(box, label, value, sub, cls, fn){ var t = el(fn ? 'button' : 'div', 'kp-t' + (cls ? ' ' + cls : '')); if (fn) { t.type = 'button'; t.addEventListener('click', fn); } t.appendChild(el('span', null, label)); t.appendChild(el('b', null, value)); t.appendChild(el('small', null, sub)); box.appendChild(t); }
   function gaps(list){ var g = {}; list.forEach(function(b){ b.earned.missing.forEach(function(m){ g[m] = 1; }); }); return Object.keys(g); }
   function unseen(){ return rowsOfPay().filter(function(x){ return !x.p.bank && !x.p.reversed && x.p.kind !== 'reversal'; }); }
-  function today(){
-    var box = $('today-kpis'); box.textContent = ''; var m = last.today.slice(0, 7), held = going().filter(function(b){ return b.ended && b.date.slice(0, 7) === m; }), miss = gaps(held), all = going(), owe = all.filter(function(b){ return b.balanceCents > 0; }), un = unseen();
-    tile(box, miss.length ? 'Made this month, before some costs' : 'Profit this month', money(total(held, function(b){ return b.earned.profitCents; })), miss.length ? 'Missing: ' + miss.join(', ') : held.length + (held.length === 1 ? ' party' : ' parties') + ' held', 'main', function(){ mo = m; earnings(); tab('money'); });
-    tile(box, 'Still to collect', money(total(owe, function(b){ return b.balanceCents; })), owe.length + (owe.length === 1 ? ' booking' : ' bookings'), '', function(){ tab('payments'); });
-    tile(box, 'Not seen in the bank yet', money(total(un, function(x){ return x.p.cents; })), un.length + (un.length === 1 ? ' payment' : ' payments') + ' to check', un.length ? 'chk' : '', function(){ tab('payments'); });
-    var next = (last.bookings || []).filter(function(b){ return !b.ended && b.date >= last.today && b.state !== 'lost'; }), ul = $('ad-next'); ul.textContent = '';
-    next.slice(0, 6).forEach(function(b){ var li = el('li'), a = el('button', 'td-row st-' + b.state); a.type = 'button'; a.appendChild(el('b', null, shortDay(b.date) + ', ' + clock(b.start) + ' – ' + clock(b.end))); a.appendChild(el('small', null, who(b) + ' · ' + b.participants + ' people · ' + STAGE[b.state])); a.addEventListener('click', function(){ openManage(b.ref); }); li.appendChild(a); ul.appendChild(li); });
-    if (!next.length) ul.appendChild(el('li', 'ad-empty', 'No parties coming up.'));
-  }
   var mo = null; // null = all time
   $('mo-prev').addEventListener('click', function(){ mo = shift(mo || last.today.slice(0, 7), -1); earnings(); }); $('mo-next').addEventListener('click', function(){ mo = shift(mo || last.today.slice(0, 7), 1); earnings(); });
   $('mo-all').addEventListener('click', function(){ mo = mo ? null : last.today.slice(0, 7); earnings(); });
@@ -843,16 +833,6 @@ __FOOTER__
     tile(k, miss.length ? 'Left so far' : 'Profit', money(profit), miss.length ? 'Before the missing costs' : sales > 0 ? Math.round(profit / sales * 100) + '% of sales' : 'No parties held yet', 'main');
     $('mo-ahead').textContent = ahead.length ? 'Booked ahead' + (mo ? ' this month' : '') + ': ' + ahead.length + (ahead.length === 1 ? ' party' : ' parties') + ', ' + money(total(ahead, function(b){ return b.earned.salesCents; })) + ' in sales, about ' + money(total(ahead, function(b){ return b.earned.profitCents; })) + (miss.length ? ' before the missing costs.' : ' profit.') : '';
     var dl = $('mo-costs'); dl.textContent = ''; [['Kits', 'kitsCents'], ['Manpower', 'staffCents'], ['Partner vendors', 'partnerCents'], ['Other party costs', 'otherCents'], ['Free gifts', 'giftCents'], ['Referral rewards', 'rewardCents']].filter(function(x, i){ return i < 2 || E(x[1]); }).forEach(function(x){ dl.appendChild(el('dt', null, x[0])); dl.appendChild(el('dd', null, money(E(x[1])))); });
-    var ul = $('mo-list'); ul.textContent = ''; if (!list.length) ul.appendChild(el('li', 'ad-empty', 'No parties with a deposit here.'));
-    list.slice().reverse().forEach(function(b){
-      var e = b.earned, li = el('li', 'mo-p'), h = el('div', 'mo-h'); h.appendChild(el('b', null, who(b))); h.appendChild(el('small', null, shortDay(b.date) + (b.ended ? '' : ' · coming up') + (b.balanceCents > 0 ? ' · ' + money(b.balanceCents) + ' to collect' : ''))); li.appendChild(h);
-      var n = el('dl', 'mo-n'); function num(k, v, note, cls){ var d = el('div', cls); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, v)); if (note) d.appendChild(el('small', null, note)); n.appendChild(d); }
-      num('Customer pays', money(e.salesCents), ''); num('Costs', money(e.costsCents), b.costs ? '✓ Real' : e.missing.length ? 'Some missing' : 'Usual', b.costs ? 'ok' : 'est'); num(e.missing.length ? 'Left so far' : 'Profit', money(e.profitCents), e.missing.length ? '' : b.costs ? '' : 'Estimate', e.profitCents < 0 ? 'neg' : 'gain'); li.appendChild(n);
-      var a = el('div', 'mo-a'); function act(txt, cls, part){ var x = btn(txt, cls, function(){ openManage(b.ref, part); }); x.setAttribute('aria-label', txt + ': ' + who(b) + ', ' + shortDay(b.date)); a.appendChild(x); }
-      act('Update amount', '', 'change'); act(b.costs ? 'Edit costs' : 'Add costs', b.costs || !b.ended ? '' : 'go', 'costs'); li.appendChild(a); ul.appendChild(li);
-    });
-    var need = held.filter(function(b){ return !b.costs; }).length, td = $('mo-todo'); td.hidden = !need; td.textContent = need + (need === 1 ? ' finished party needs' : ' finished parties need') + ' their real costs.';
-    var allNeed = going().filter(function(b){ return b.ended && !b.costs; }).length, mc = $('mo-count'); mc.hidden = !allNeed; mc.textContent = allNeed; mc.setAttribute('aria-label', allNeed + ' without real costs');
   }
 
   /* ---------- Payments: what was recorded against what reached the bank ---------- */
@@ -861,20 +841,8 @@ __FOOTER__
   var sgDay = function(iso){ return new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10); };
   var nameOf = function(b){ return b.companyName ? b.companyName + ' (' + b.first + ')' : b.first; };
   function payRows(){ return rowsOfPay().filter(function(x){ return !pmMonth || x.day.slice(0, 7) === pmMonth; }); }
-  // Everyone who still has something to pay, with the button to record it (not shown to the accountant)
-  function owing(){
-    var own = last.role !== 'accountant', t = last.today, list = own ? (last.bookings || []).filter(function(b){ return b.balanceCents > 0 && (b.state === 'booked' || (b.state === 'ready' && b.date >= t)); }) : [], ul = $('pm-owe-list');
-    $('pm-owe').hidden = !own; $('pm-owed').textContent = list.length ? money(total(list, function(b){ return b.balanceCents; })) : ''; ul.textContent = '';
-    if (!list.length) ul.appendChild(el('li', 'ad-empty', 'Everyone has paid. 🎉'));
-    list.forEach(function(b){
-      var li = el('li', 'pm-row'), l = el('div'), a = el('div', 'pm-acts'), x = btn('Record payment', 'go', function(){ openManage(b.ref, 'payments'); }); x.setAttribute('aria-label', 'Record payment: ' + who(b) + ', ' + shortDay(b.date));
-      l.appendChild(el('b', null, who(b))); l.appendChild(el('small', null, 'Party ' + shortDay(b.date) + ' · ' + (b.paidCents > 0 ? 'paid ' + money(b.paidCents) + ' of ' + money(b.dueCents) : 'nothing paid yet')));
-      li.appendChild(l); li.appendChild(el('b', 'pm-amt', money(b.balanceCents) + ' left')); a.appendChild(x); li.appendChild(a); ul.appendChild(li);
-    });
-  }
   function payments(){
-    owing();
-    var un = unseen().length, c = $('pm-count'); c.hidden = !un; c.textContent = un; c.classList.toggle('on', un > 0);
+    var un = unseen().length; $('mr-bank').textContent = un ? un + (un === 1 ? ' payment' : ' payments') + ' to tick' : 'All ticked'; $('pm-kpis').style.display = last.role === 'accountant' ? '' : 'none';
     $('pm-title').textContent = pmMonth ? monthName(pmMonth) : 'All payments'; $('pm-all').classList.toggle('on', !pmMonth); $('pm-all').setAttribute('aria-pressed', !pmMonth);
     var rows = payRows(), real = rows.filter(function(x){ return x.p.kind !== 'reversal' && !x.p.reversed; }), seen = real.filter(function(x){ return x.p.bank; }), todo = real.filter(function(x){ return !x.p.bank; }), diff = seen.filter(function(x){ return x.p.bank.cents !== x.p.cents; });
     var S = function(xs, f){ return money(total(xs, f)); }, rec = function(x){ return x.p.cents; }, gap = total(diff, function(x){ return x.p.bank.cents - x.p.cents; }), n = function(xs){ return xs.length + (xs.length === 1 ? ' payment' : ' payments'); };
@@ -909,7 +877,7 @@ __FOOTER__
   });
 
   /* ---------- Bookings: calendar, to-dos and one card per party ---------- */
-  var calMonth = null, olderOpen = false;
+  var calMonth = null, olderOpen = false, said = '';
   var shortDay = function(d){ return new Date(d + 'T00:00').toLocaleDateString('en-SG', {weekday:'short', day:'numeric', month:'short'}); };
   var STAGE = { pending:'🟡 Waiting for vendors', ready:'🟠 Ask for deposit', booked:'🔵 Deposit paid', paid:'🟢 Paid in full', lost:'Didn’t book' };
   var longDay = function(d){ return new Date(d + 'T00:00').toLocaleDateString('en-SG', {weekday:'short', day:'numeric', month:'short', year:'numeric'}); };
@@ -917,21 +885,6 @@ __FOOTER__
   var who = function(b){ return b.companyName ? b.companyName + ' (' + b.first + ')' : b.first; };
   function bookings(){
     var all = (last.bookings || []).filter(function(b){ return b.state !== 'lost'; }), today = last.today;
-    // To-do list: open steps for every party that isn't lost, soonest party first
-    var tl = $('ad-todo'), later = $('ad-todo-later'), n = 0, nl = 0; later.textContent = ''; tl.textContent = '';
-    (last.rewards || []).filter(function(r){ return r.status === 'owed'; }).forEach(function(r){ n++; var li = el('li'), a = el('button', 'td-row'); a.type = 'button'; a.appendChild(el('b', null, 'Send ' + r.referrerFirst + ' their free-squishy voucher ' + r.voucher)); a.appendChild(el('small', null, 'Thank-you for referring ' + r.friendFirst)); a.addEventListener('click', function(){ tab('marketing'); $('ad-rewards').scrollIntoView({ block:'center' }); }); li.appendChild(a); tl.appendChild(li); });
-    // One row per booking, with its next step first. A party more than a week away that only has its balance to pay can wait.
-    var soon = new Date(Date.parse(today + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
-    all.filter(function(b){ return b.todos.length && (b.date >= today || b.state === 'booked' || b.todos.some(function(t){ return /booking again|overdue|care tips/i.test(t); })); }).forEach(function(b){
-      var wait = b.date > soon && b.todos.every(function(t){ return /^Collect the balance/.test(t); });
-      var li = el('li'), a = el('button', 'td-row'); a.type = 'button'; a.appendChild(el('b', null, b.todos[0])); a.appendChild(el('small', null, who(b) + ' · ' + shortDay(b.date) + (b.todos.length > 1 ? ' · +' + (b.todos.length - 1) + ' more' : '')));
-      a.addEventListener('click', function(){ openManage(b.ref, /^Collect the balance/.test(b.todos[0]) ? 'payments' : ''); }); li.appendChild(a);
-      if (/^Send the care tips/.test(b.todos[0]) && b.afterUrl) { var go = el('a', 'mini', 'Write it'); go.href = b.afterUrl; go.target = '_blank'; go.rel = 'noopener'; li.appendChild(go); }
-      if (wait) { nl++; later.appendChild(li); } else { n++; tl.appendChild(li); }
-    });
-    $('ad-later').hidden = !nl; $('ad-later').firstElementChild.textContent = 'Later: ' + nl + (nl === 1 ? ' balance' : ' balances') + ' to collect';
-    if (!n) tl.appendChild(el('li', 'ad-empty', 'Nothing waiting. 🎉'));
-    $('todo-count').textContent = n; $('todo-count').classList.toggle('on', n > 0);
     // Month calendar
     if (!calMonth) calMonth = today.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1, first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
@@ -947,52 +900,37 @@ __FOOTER__
       });
       cal.appendChild(cell);
     }
-    // Cards
-    // No filters: what's coming up, past parties that still need something, and everything else folded away
-    var up = [], open = [], old = [], box = $('ad-books'); box.textContent = '';
-    (last.bookings || []).forEach(function(b){ (b.state === 'lost' ? old : b.date >= today ? up : b.todos.length || (b.state === 'booked' && b.balanceCents > 0) ? open : old).push(b); });
-    if (!up.length && !open.length && !old.length) { box.appendChild(el('p', 'ad-empty ad-book-empty', 'No bookings here yet.')); return; }
-    if (open.length) { box.appendChild(el('h3', 'ad-books-h', 'Party’s over, still to finish')); open.forEach(function(b){ cardOf(b, box); }); }
-    box.appendChild(el('h3', 'ad-books-h', 'Coming up')); if (!up.length) box.appendChild(el('p', 'ad-empty ad-book-empty', 'No parties coming up.')); up.forEach(function(b){ cardOf(b, box); });
-    if (old.length) {
-      var od = el('details', 'ad-older'), og = el('div', 'ad-books'); od.id = 'ad-older'; od.open = olderOpen; od.addEventListener('toggle', function(){ olderOpen = od.open; });
-      od.appendChild(el('summary', null, 'Finished or didn’t book (' + old.length + ')')); old.reverse().forEach(function(b){ cardOf(b, og); }); od.appendChild(og); box.appendChild(od);
-    }
   }
-  function cardOf(b, box){
-      // A compact tile: when, who, stage, the one next step. Everything else is one tap away, in the party itself.
-      var c = el('article', 'ad-tile-b st-' + b.state); c.id = 'bk-' + b.ref;
-      var top = el('div', 'tb-top');
-      top.appendChild(el('b', 'tb-date', shortDay(b.date) + ' · ' + clock(b.start).replace(':00', '')));
-      top.appendChild(delBtn(b)); c.appendChild(top);
-      var nm = el('p', 'tb-who'); nm.appendChild(el('b', null, who(b))); nm.appendChild(document.createTextNode(' · ' + b.participants + ' people')); c.appendChild(nm); c.appendChild(el('span', 'tb-stage', STAGE[b.state]));
-      var next = el('p', 'tb-next' + (b.todos.length ? '' : ' done'));
-      if (b.todos.length) { next.appendChild(el('span', 'tb-next-k', 'Next')); next.appendChild(document.createTextNode(b.todos[0] + (b.todos.length > 1 ? '  +' + (b.todos.length - 1) + ' more' : ''))); }
-      else next.textContent = b.state === 'lost' ? 'Didn’t book' : '✓ Nothing pending';
-      c.appendChild(next);
-      var money2 = el('p', 'tb-money');
-      money2.textContent = b.paidCents ? (b.balanceCents > 0 ? money(b.balanceCents) + ' to collect of ' + money(b.dueCents) : money(b.dueCents) + (b.balanceCents < 0 ? ' · ' + money(-b.balanceCents) + ' paid over' : ' · all paid')) : 'Total ' + money(b.dueCents);
-      c.appendChild(money2);
-      var openRev = (b.revisions || []).filter(function(r){ return r.status === 'draft' || r.status === 'sent'; })[0], openChg = (b.changes || []).filter(function(x){ return x.status === 'open'; }).length;
-      if (b.vendors.length || b.procurement || b.poRef || openRev || openChg || b.occasion || b.yearly || (b.returning || []).length || b.selfReferral || b.partyGift) {
-        var chips = el('div', 'tb-chips');
-        if (openChg) chips.appendChild(el('span', 'tb-chip chg', '✏️ Change requested'));
-        if (openRev) chips.appendChild(el('span', 'tb-chip rev', openRev.status === 'draft' ? 'Bill change not finished' : 'New price sent'));
-        if (b.procurement) chips.appendChild(el('span', 'tb-chip proc', '📑 Procurement'));
-        if (b.poRef) chips.appendChild(el('span', 'tb-chip po', 'PO ' + b.poRef));
-        if (b.occasion || b.yearly) chips.appendChild(el('span', 'tb-chip', (OCCN[b.occasion] || 'Company event') + (b.yearly ? ' · yearly' : '')));
-        if ((b.returning || []).length) chips.appendChild(el('span', 'tb-chip', '🔁 Returning'));
-        if (b.selfReferral) chips.appendChild(el('span', 'tb-chip proc', '⛔ Own referral code'));
-        if (b.friendSquishy) chips.appendChild(el('span', 'tb-chip', '🎁 Friend’s gift: ' + (b.partyItem === 'clicker' ? ((b.plan && b.plan.clicker) || 4) + '-key NOMI clicker' : 'Jelly squishy')));
-        if (b.partyGift) chips.appendChild(el('span', 'tb-chip', '🎁 Launch party gift: ' + (b.partyItem === 'clicker' ? ((b.plan && b.plan.clicker) || 4) + '-key NOMI clicker' : 'Jelly squishy')));
-        b.vendors.forEach(function(v){ chips.appendChild(el('span', 'tb-chip ' + (v.ok ? 'ok' : 'wait'), (v.ok ? '✓ ' : '… ') + v.name)); });
-        c.appendChild(chips);
-      }
-      var mb = el('button', 'btn btn-primary tb-manage', 'Open: bill, payments & costs'); mb.type = 'button'; mb.setAttribute('aria-label', 'Open ' + who(b) + ', ' + shortDay(b.date)); mb.addEventListener('click', function(){ openManage(b.ref); }); c.appendChild(mb); box.appendChild(c);
+  /* Every customer once, in one of four places: owes us money, new, all paid, or finished. The button does the one thing that place is about. */
+  function todoOf(b){ var t = b.todos.slice(); if (b.ended && !b.costs && b.earned) t.push('Add what this party cost'); return t; }
+  function customers(){
+    var t = last.today, recent = new Date(Date.parse(t + 'T00:00:00Z') - 30 * 864e5).toISOString().slice(0, 10), G = { owe:[], fresh:[], paid:[], old:[] }, box = $('cu'); box.textContent = '';
+    (last.bookings || []).forEach(function(b){
+      var some = b.state === 'booked' || b.state === 'paid';
+      G[some ? (b.balanceCents > 0 ? 'owe' : b.date >= recent || todoOf(b).length ? 'paid' : 'old') : b.state === 'lost' || b.date < t ? 'old' : 'fresh'].push(b);
+    });
+    function group(k, title, sum, none){ var s = el('section', 'cu-g cu-' + k), h = el('h3', null, title); s.id = 'cu-' + k; if (sum) h.appendChild(el('span', null, sum)); s.appendChild(h); if (!G[k].length) { if (!none) return; s.appendChild(el('p', 'cu-none', none)); } else { var u = el('ul', 'cu-list'); G[k].forEach(function(b){ u.appendChild(rowOf(b, k)); }); s.appendChild(u); } box.appendChild(s); }
+    group('owe', 'Still owe us', G.owe.length ? money(total(G.owe, function(b){ return b.balanceCents; })) : '', 'Nobody. Everyone has paid. 🎉');
+    group('fresh', 'New, nothing paid yet', '', '');
+    group('paid', 'All paid', '', '');
+    if (G.old.length) { var d = el('details', 'cu-old'), u = el('ul', 'cu-list'); d.id = 'cu-old'; d.open = olderOpen; d.addEventListener('toggle', function(){ olderOpen = d.open; }); d.appendChild(el('summary', null, 'Older, or didn’t book (' + G.old.length + ')')); G.old.reverse().forEach(function(b){ u.appendChild(rowOf(b, 'old')); }); d.appendChild(u); box.appendChild(d); }
+    var ok = $('cu-ok'); ok.hidden = !said; ok.textContent = said; said = '';
+    // A voucher we owe a family who shared their link
+    var rw = $('cu-rewards'), owed = (last.rewards || []).filter(function(r){ return r.status === 'owed'; }); rw.textContent = ''; rw.hidden = !owed.length;
+    owed.forEach(function(r){ var li = el('li', 'cu-row'), l = el('div', 'cu-who'); l.appendChild(el('b', null, 'Send ' + r.referrerFirst + ' their free-squishy voucher')); l.appendChild(el('small', null, r.voucher + ' · thank-you for referring ' + r.friendFirst)); li.appendChild(l); li.appendChild(btn('Show me', '', function(){ tab('marketing'); $('ad-rewards').scrollIntoView({ block:'center' }); })); rw.appendChild(li); });
+  }
+  function rowOf(b, k){
+    var li = el('li', 'cu-row'), l = el('button', 'cu-who'), t = todoOf(b).filter(function(x){ return !/^(Collect the balance|Balance overdue|WhatsApp the customer to ask)/.test(x); })[0]; li.id = 'bk-' + b.ref; l.type = 'button';
+    l.appendChild(el('b', null, who(b))); l.appendChild(el('small', null, shortDay(b.date) + ', ' + clock(b.start).replace(':00', '') + ' · ' + b.participants + ' people'));
+    if (t && k !== 'old') l.appendChild(el('small', 'cu-do', 'To do: ' + t.replace(/ \(R\d+\)/, ''))); l.addEventListener('click', function(){ openManage(b.ref); }); li.appendChild(l);
+    var a = el('div', 'cu-amt'); a.appendChild(el('b', null, b.state === 'lost' ? 'Didn’t book' : k === 'owe' ? money(b.balanceCents) : money(b.dueCents)));
+    a.appendChild(el('small', null, b.state === 'lost' ? '' : k === 'owe' ? 'left of ' + money(b.dueCents) : k === 'paid' || b.paidCents > 0 ? '✓ paid' : 'not paid')); li.appendChild(a);
+    var acts = el('div', 'cu-acts'); function add(txt, cls, fn){ var x = btn(txt, cls, fn); x.setAttribute('aria-label', txt + ': ' + who(b) + ', ' + shortDay(b.date)); acts.appendChild(x); }
+    if (k === 'owe' || (k === 'fresh' && b.state === 'ready')) add('They paid', 'go', function(){ openManage(b.ref, 'pay'); });
+    add('Open', 'cu-open', function(){ openManage(b.ref); }); li.appendChild(acts); return li;
   }
   // Test bookings can be removed for good: payments, history and contact details go too. Only a line in Activity is kept.
-  // The small bin icon at the top right of each booking card. Built with DOM calls, no innerHTML.
-  function delBtn(b){ return binBtn('Delete booking', b.ref, function(){ removeBooking(b); }); }
+  // The small bin icon (links nobody has used). Built with DOM calls, no innerHTML.
   function binBtn(title, what, fn){
     var btn = el('button', 'tb-del'); btn.type = 'button';
     btn.setAttribute('aria-label', title + ' ' + what); btn.title = title;
@@ -1033,7 +971,7 @@ __FOOTER__
     fetch('/api/admin', { method:'POST', headers:{ Authorization:'Bearer ' + pass, 'Content-Type':'application/json' }, body: JSON.stringify({action:'digest'}) })
       .then(function(r){ return r.json(); }).then(function(j){ b.textContent = j.ok ? '✓ Sent (' + j.count + ' open)' : (j.error || 'Couldn’t send'); })
       .catch(function(){ b.textContent = 'Couldn’t send'; })
-      .then(function(){ setTimeout(function(){ b.disabled = false; b.textContent = 'Send it now'; }, 4000); });
+      .then(function(){ setTimeout(function(){ b.disabled = false; b.textContent = 'Send to-do list to Telegram'; }, 4000); });
   });
   if (pass) load();
   window.addEventListener('hashchange', function(){ if (last && last.role !== 'accountant') { followed = ''; follow(); } });

@@ -233,7 +233,7 @@ try {
   // A link the team makes for someone (e.g. we replied too late)
   assert.equal((await (async () => p2.evaluate(async () => (await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.2.9' }, body: JSON.stringify({ action: 'make-code', name: 'X Y', by: 'T' }) })).status))()), 401);
   { const mp = await browser.newPage(); await mp.route('**/api/admin', (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': '10.0.2.10' } })); await mp.goto(BASE + '/admin.html'); await mp.fill('#ad-pass', 'test-dashboard-pass'); await mp.click('#ad-login button'); await mp.waitForSelector('#ad-body:not([hidden])');
-    mp.on('dialog', (dg) => dg.accept('Tester')); await mp.click('#t-marketing'); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
+    mp.on('dialog', (dg) => dg.accept('Tester')); await mp.click('#t-more'); await mp.click('[data-go=marketing]'); await mp.fill('#mk-name', 'Nadia <b>'); await mp.click('#mk-form button'); await mp.waitForSelector('#mk-list li');
     // Pressing twice makes one link; a deleted link is gone and its code gives nothing
     await mp.fill('#mk-name', 'Twice'); await mp.evaluate(() => { const b = document.querySelector('#mk-form button'); b.click(); b.click(); }); await mp.waitForFunction(() => document.querySelectorAll('#mk-list li').length === 2); await mp.waitForTimeout(500); assert.equal(await mp.locator('#mk-list li').count(), 2);
     const gone = (await mp.locator('#mk-list li', { hasText: 'Twice' }).locator('.mk-url').textContent()).split('?ref=')[1];
@@ -284,8 +284,8 @@ try {
   const lostRef = st2.recent.find((q) => q.ref !== lastRef).ref;
   const dp2 = await browser.newPage(); dp2.on('dialog', (d) => d.accept()); await dp2.setExtraHTTPHeaders({ 'X-Forwarded-For': '10.0.5.5' }); // its own rate-limit bucket
   await dp2.goto(BASE + '/admin.html'); await dp2.fill('#ad-pass', 'test-dashboard-pass'); await dp2.click('#ad-login button');
-  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('#t-bookings');
-  const tileOf = dp2.locator('#ad-manage'); await dp2.click(`#bk-${lostRef} .tb-manage`); await dp2.click('#mgt-history');
+  await dp2.waitForSelector('#ad-body:not([hidden])'); await dp2.click('#t-customers');
+  const tileOf = dp2.locator('#ad-manage'); await dp2.click(`#bk-${lostRef} .cu-who`); await dp2.click('#mgt-history');
   const posted = dp2.waitForResponse((r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST', { timeout: 5000 });
   await tileOf.locator('.tb-acts button', { hasText: 'Didn’t book' }).click(); assert.equal((await posted).status(), 200);
   const lostLife = (await adm('test-dashboard-pass')).b.recent.find((q) => q.ref === lostRef).life;
@@ -334,9 +334,9 @@ try {
   ok('payments can’t be unticked: they are reversed with a reason, kept in the ledger, and logged with who did it');
   const bp = await browser.newPage(); await bp.goto(BASE + '/admin.html'); await bp.fill('#ad-pass', 'test-dashboard-pass'); await bp.click('#ad-login button');
   await bp.waitForSelector('#ad-body:not([hidden])');
-  assert.ok((await bp.locator('#bk-' + bref).count()) === 1); assert.ok((await bp.textContent('#ad-todo-later')).includes('Collect the balance'));
-  await bp.click('#t-bookings'); await bp.click(`#bk-${bref} .tb-manage`); await bp.waitForSelector('#ad-manage[open]');
-  assert.ok((await bp.textContent('#mg')).includes('Still to collect') && (await bp.textContent('#mg')).includes('Recorded twice'));
+  assert.ok((await bp.locator('#bk-' + bref).count()) === 1);
+  await bp.click('#t-customers'); await bp.click(`#bk-${bref} .cu-who`); await bp.waitForSelector('#ad-manage[open]');
+  assert.ok((await bp.textContent('#mg')).includes('Left to pay') && (await bp.textContent('#mg')).includes('Recorded twice'));
   await bp.goto(BASE + '/admin.html'); await bp.waitForSelector('#ad-body:not([hidden])'); // the password is remembered for this tab
   await bp.close();
   ok('the dashboard page shows the booking card, the to-do list and the Manage panel with amounts and history');
@@ -597,20 +597,18 @@ try {
       const shot = async (n) => { if (process.env.SHOTD) await dp.screenshot({ path: path.join(process.env.SHOTD, n + '.png'), fullPage: true }); };
       if (process.env.SHOTD) { // a fuller picture for the screenshots
         for (const [i, n, act] of [[1, 'Mia Tan', 'both'], [2, 'Sarah Lim', 'squishy'], [3, 'Priya Nair', 'both'], [4, 'Wei Ling', 'clicker']]) { const y = await call('/api/request', { ...base, plan: { ...base.plan, participants: 10 + i * 4, activity: act, clicker: act === 'squishy' ? 0 : 9, wax: false, topUp: true, addons: i === 1 ? ['bl-arch'] : [], date: new Date(endAt + (i - 1) * 3 * 864e5).toISOString().slice(0, 10) }, emailToken: issueVerified('p' + i + '@example.com'), contact: { ...base.contact, parentName: n, email: 'p' + i + '@example.com', phone: '9222000' + i } }); if (i > 1) await own({ action: 'payment', ref: y.b.ref, kind: 'deposit', cents: 15000 + i * 1000, method: 'paynow' }); } }
-      await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', OWN); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])'); await dp.fill('#ad-by', 'Tester'); await dp.locator('#ad-by').blur();
-      assert.ok((await dp.textContent('#today-kpis')).includes('Still to collect') && await dp.isVisible('#ad-todo') && !(await dp.isVisible('#ad-books'))); await shot('today');
-      await dp.click('#t-bookings'); assert.ok(await dp.isVisible('#ad-books')); await shot('bookings');
+      await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', OWN); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])'); dp.setDefaultTimeout(8000); await dp.click('#t-more'); await dp.fill('#ad-by', 'Tester'); await dp.locator('#ad-by').blur(); await dp.click('#t-customers');
+      assert.equal(await dp.locator('#ad-tabs [role=tab]').count(), 3); await shot('customers');
+      // One list: every customer is there exactly once
+      const refs0 = (await get()).bookings.map((q) => q.ref).sort(); assert.deepEqual((await dp.evaluate(() => [...document.querySelectorAll('#cu [id^=bk-]')].map((e) => e.id.slice(3)))).sort(), refs0);
       // Past parties: one that still owes stays in view, finished and lost ones fold away
       const real = await get(), past = structuredClone(real), [pa, pb, pc] = past.bookings; for (const [q, state, bal] of [[pa, 'booked', 15500], [pb, 'paid', 0], [pc, 'lost', 0]]) Object.assign(q, { date: '2026-12-01', state, balanceCents: bal, todos: bal ? ['Balance overdue: $155.00'] : [] });
-      await dp.route('**/api/admin', (r) => r.fulfill({ json: past })); await dp.click('#ad-refresh'); await dp.waitForSelector('#ad-older');
-      assert.ok((await dp.textContent('#ad-books > h3')).includes('still to finish') && await dp.isVisible('#bk-' + pa.ref) && !(await dp.isVisible('#bk-' + pb.ref))); await dp.click('#ad-older > summary'); assert.ok(await dp.isVisible('#bk-' + pb.ref) && await dp.isVisible('#bk-' + pc.ref)); await shot('past');
-      await dp.unroute('**/api/admin'); await dp.click('#ad-refresh'); await dp.waitForSelector('#ad-older', { state: 'detached' });
+      await dp.route('**/api/admin', (r) => r.fulfill({ json: past })); await dp.click('#ad-refresh'); await dp.waitForSelector('#cu-owe #bk-' + pa.ref);
+      assert.ok((await dp.textContent('#bk-' + pa.ref)).includes('$155.00')); await dp.evaluate(() => { document.querySelector('#cu-old').open = false; }); assert.ok(!(await dp.isVisible('#bk-' + pb.ref)) && !(await dp.isVisible('#bk-' + pc.ref))); await dp.click('#cu-old > summary'); assert.ok(await dp.isVisible('#bk-' + pb.ref) && await dp.isVisible('#bk-' + pc.ref)); await shot('past');
+      await dp.unroute('**/api/admin'); await dp.click('#ad-refresh'); await dp.waitForFunction((r) => !document.querySelector('#cu-owe #bk-' + r), pa.ref);
 
       await dp.click('#t-money'); assert.ok((await dp.textContent('#mo-kpis')).includes('Profit') || (await dp.textContent('#mo-kpis')).includes('Left so far')); await shot('money');
-      await dp.click('#t-payments'); assert.ok((await dp.textContent('#pm-list')).includes('Steph')); assert.equal(await dp.locator('#p-bookings .ad-filter').count(), 0);
-      const owed = (await get()).bookings.filter((q) => q.state === 'booked' && q.balanceCents > 0), orow = dp.locator('#pm-owe-list .pm-row').first(); assert.ok(owed.length && await dp.locator('#pm-owe-list .pm-row').count() >= owed.length);
-      assert.ok((await orow.textContent()).includes('$' + (owed[0].balanceCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' left')); await orow.getByText('Record payment').click(); assert.ok(await dp.isVisible('#mg-amt') && (await dp.textContent('.mg-left')).includes('Still to pay')); await dp.locator('.mg-top button').click();
-     
+      await dp.click('#t-more'); await shot('more'); await dp.click('[data-go=payments]'); assert.ok((await dp.textContent('#pm-list')).includes('Steph')); assert.ok(await dp.isVisible('#ad-back'));
       await shot('payments'); await dp.locator('#pm-list .pm-row', { hasText: 'Steph' }).getByText('✓ Seen in bank').click(); await dp.waitForFunction(() => !document.querySelector('#pm-list').textContent.includes('Steph'));
       const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#pm-csv')]); const csv = fs.readFileSync(await dl.path(), 'utf8'); assert.ok(csv.includes(ref) && csv.includes('PayNow') && csv.includes('"500.00"'));
       ok('Payments: one tap ticks a payment off the “To check” list, and the list downloads for Excel');
@@ -620,28 +618,32 @@ try {
       await dp.locator('.mg-amend .mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); assert.ok((await dp.textContent('#mg')).includes('-3 is ready below')); await shot('manage');
       assert.equal((await bk()).dueCents, 61800); ok('from the Telegram link: open the booking, add a line, check the new total, save, and the new invoice is there');
       // From Money: type the final amount, then the real costs, and the profit follows
-      await dp.locator('.mg-top button').click(); await dp.click('#t-money'); const mrow = dp.locator('.mo-p', { hasText: 'Steph' });
-      await mrow.getByText('Update amount').click(); assert.equal(await dp.inputValue('#mg-final'), '618.00'); await dp.fill('#mg-final', '650'); await dp.locator('.mg-final').getByText('Check', { exact: true }).click(); await dp.waitForSelector('.mg-final .mg-new b'); assert.ok((await dp.textContent('.mg-final .mg-new')).includes('New total $650.00 (was $618.00)')); await shot('amount');
+      await dp.locator('.mg-top button').click(); await dp.click('#t-customers'); await dp.click(`#bk-${ref} .cu-who`); await dp.click('#mgt-amount'); await dp.click('#mg-change > summary');
+      assert.equal(await dp.inputValue('#mg-final'), '618.00'); await dp.fill('#mg-final', '650'); await dp.locator('.mg-final').getByText('Check', { exact: true }).click(); await dp.waitForSelector('.mg-final .mg-new b'); assert.ok((await dp.textContent('.mg-final .mg-new')).includes('New total $650.00 (was $618.00)')); await shot('amount');
       await dp.locator('.mg-final .mg-new .mini').click(); await dp.waitForSelector('.mg-ok'); b = await bk(); assert.ok(b.dueCents === 65000 && b.invoices.length === 4);
-      await dp.locator('.mg-top button').click(); await mrow.getByText(/costs$/).last().click(); assert.ok(await dp.isVisible('#mgp-costs') && !(await dp.isVisible('#mgp-amount')));
+      await dp.click('#mgt-costs'); assert.ok(await dp.isVisible('#mgp-costs') && !(await dp.isVisible('#mgp-amount')));
       await dp.locator('#mgp-costs .mg-grid input').first().fill('70'); await shot('costs'); await dp.getByText('Save costs').click(); await dp.waitForFunction(() => document.querySelector('#mgp-costs').textContent.includes('$460.50')); // 650 − 70 − 94.50 − 25
       b = await bk(); assert.ok(b.earned.kitsCents === 7000 && b.earned.profitCents === 46050 && b.costs.staff.length === 2);
-      ok('Money → Update amount: type what they paid in the end; Add costs: type what it cost; the profit follows');
+      ok('Price & invoice: type what they pay in the end; Our costs: type what it cost; the profit follows');
       // A change that's waiting for a yes sits at the top with one button
-      assert.equal((await own({ action: 'revise', ref, plan: { ...plan, extras: [{ label: 'Extra 9-key clicker', qty: 5, cents: 2300 }] } })).s, 200); await dp.reload(); await dp.waitForSelector('#ad-body:not([hidden])'); await dp.click('#t-bookings'); await dp.click(`#bk-${ref} .tb-manage`);
+      assert.equal((await own({ action: 'revise', ref, plan: { ...plan, extras: [{ label: 'Extra 9-key clicker', qty: 5, cents: 2300 }] } })).s, 200); await dp.reload(); await dp.waitForSelector('#ad-body:not([hidden])'); await dp.click('#t-customers'); await dp.click(`#bk-${ref} .cu-who`);
       assert.ok((await dp.textContent('.mg-rev')).includes('Finish this change: $650.00 → ')); await shot('change'); await dp.locator('.mg-rev').getByText('They said yes: update bill & make invoice').click(); await dp.waitForSelector('.mg-ok'); b = await bk();
       assert.ok(!(await dp.isVisible('.mg-rev')) && b.invoices.length === 5 && b.invoices.at(-1).dueCents === b.dueCents && (await dp.textContent('#mgp-amount')).includes(b.invoices.at(-1).no)); await dp.locator('.mg-top button').click();
       // Paid in full in one go: no deposit/payment choice to get wrong
       const fy = await call('/api/request', { ...base, plan: { ...base.plan, participants: 15, wax: false, addons: [], date: new Date(endAt + 9 * 864e5).toISOString().slice(0, 10) }, emailToken: issueVerified('ann@example.com'), contact: { ...base.contact, parentName: 'Annabel Koh', email: 'ann@example.com', phone: '92220099' } }); assert.equal(fy.s, 200);
-      await dp.click('#ad-refresh'); await dp.click(`#bk-${fy.b.ref} .tb-manage`); await dp.locator('.mg-next').getByText('I’ve replied').click(); await dp.waitForFunction(() => document.querySelector('.mg-next').textContent.includes('ask for the deposit')); await dp.locator('.mg-next').getByText('Add a payment').click();
-      await dp.getByText(/^They paid in full/).click(); await shot('first-payment'); await dp.getByText('Save payment').click(); await dp.waitForSelector('.mg-next.done'); assert.ok((await get()).bookings.find((q) => q.ref === fy.b.ref).state === 'paid'); await shot('all-done');
-      await dp.locator('.mg-top button').click(); await dp.click('#t-money'); await dp.click('#cost-set > summary'); assert.deepEqual(await dp.evaluate(() => ['jellyCents', 'crunchyCents', 'duoCents'].map((n) => document.querySelector('#cost-form [name=' + n + ']').value)), ['4', '4', '8']); await shot('usual-costs'); await mrow.getByText(/costs$/).last().click();
+      await dp.click('#ad-refresh'); await dp.click(`#bk-${fy.b.ref} .cu-who`); await dp.locator('.mg-next').getByText('I’ve replied').click(); await dp.waitForFunction(() => document.querySelector('.mg-next').textContent.includes('ask for the deposit')); await dp.locator('.mg-top button').click();
+      await dp.locator('#bk-' + fy.b.ref).getByText('They paid').click(); assert.ok((await dp.textContent('#mg h2')).includes('How much did Annabel pay?') && await dp.inputValue('#mg-amt') === ''); await dp.getByText(/^All of it/).click(); await shot('first-payment'); await dp.locator('#mg button[type=submit]').click(); await dp.waitForSelector('#cu-ok:not([hidden])');
+      assert.ok((await dp.textContent('#cu-ok')).includes('All paid!') && await dp.isVisible('#cu-paid #bk-' + fy.b.ref)); await shot('paid-list'); await dp.click(`#bk-${fy.b.ref} .cu-who`); await dp.waitForSelector('.mg-next.done'); assert.ok((await get()).bookings.find((q) => q.ref === fy.b.ref).state === 'paid'); await shot('all-done');
+      await dp.locator('.mg-top button').click(); await dp.click('#t-money'); await dp.click('#cost-set > summary'); assert.deepEqual(await dp.evaluate(() => ['jellyCents', 'crunchyCents', 'duoCents'].map((n) => document.querySelector('#cost-form [name=' + n + ']').value)), ['4', '4', '8']); await shot('usual-costs');
+      // The rest of a balance: the amount is already filled in, then the customer moves to "All paid"
+      await dp.click('#t-customers'); await dp.locator('#bk-' + ref).getByText('They paid').click(); b = await bk(); assert.equal(await dp.inputValue('#mg-amt'), (b.balanceCents / 100).toFixed(2)); await shot('rest'); await dp.locator('#mg button[type=submit]').click(); await dp.waitForSelector('#cu-paid #bk-' + ref); b = await bk(); assert.ok(b.balanceCents === 0 && b.state === 'paid');
+      ok('Customers: “They paid” fills in what’s left, and the customer moves from “Still owe us” to “All paid”'); await dp.click(`#bk-${ref} .cu-who`);
       ok('one party, one next step: a change waiting for a yes, a full first payment, and kit costs of $4, $4 and $8 filled in');
       await dp.setViewportSize({ width: 390, height: 844 }); await shot('m-costs'); for (const t of ['payments', 'history', 'amount']) { await dp.click('#mgt-' + t); await shot('m-party-' + t); } assert.ok(await dp.evaluate(() => { const g = document.querySelector('#ad-manage'); return g.scrollWidth <= g.clientWidth; })); await shot('m-amount'); await dp.locator('.mg-top button').click();
-      for (const t of ['today', 'bookings', 'money', 'payments', 'marketing', 'activity']) { await dp.click('#t-' + t); assert.ok(await dp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' is too wide on a phone'); await shot('m-' + t); }
+      for (const t of ['customers', 'money', 'more', 'payments', 'calendar', 'marketing', 'activity']) { if (await dp.locator('#t-' + t).count()) await dp.click('#t-' + t); else { await dp.click('#t-more'); await dp.click(`[data-go=${t}]`); } assert.ok(await dp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' is too wide on a phone'); await shot('m-' + t); }
       ok('every tab fits a phone');
       await dp.evaluate(() => sessionStorage.clear()); await dp.setViewportSize({ width: 1280, height: 900 }); await dp.goto(B3 + '/admin.html'); await dp.fill('#ad-pass', ACC); await dp.click('#ad-login button'); await dp.waitForSelector('#ad-body:not([hidden])');
-      assert.ok((await dp.textContent('.pm-where')).includes('WCC UEN') && await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#pm-owe')) && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#ad-todo'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
+      assert.ok((await dp.textContent('.pm-where')).includes('WCC UEN') && await dp.isVisible('#pm-kpis') && !(await dp.isVisible('#ad-back')) && !(await dp.isVisible('#ad-tabs')) && !(await dp.isVisible('#p-customers'))); await shot('accountant'); assert.deepEqual(bad, []); await dp.close();
       ok('the accountant’s password opens just the Payments page');
     } finally { fs.rmSync(clk, { force: true }); fs.rmSync(pre, { force: true }); } }
 
