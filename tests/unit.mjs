@@ -1,7 +1,8 @@
 // Unit tests for server pricing, validation and the Telegram message.
 import assert from 'node:assert/strict';
-import { partyCosts } from '../lib/costs.js';
-import { extraSetName, priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
+import { partyCosts, CLICKER_COST_SIZES } from '../lib/costs.js';
+import { CLICKER_SIZES, extraSetName, priceRequest, ratesOf, minPeople, minSpendError } from '../lib/pricing.js';
+import { SETTING_KEYS } from '../lib/scorecard.js';
 import { giftItemName } from '../lib/gift.js';
 import { validateRequest, RequestError } from '../lib/validate.js';
 import { buildMessage, whatsappLink, customerGreeting, afterPartyMessage } from '../lib/telegram.js';
@@ -196,7 +197,16 @@ t('kits cost $4 for a Jelly, $4 for a Crunchy and $8 for a Duo until changed on 
   assert.deepEqual(kits('jelly').missing, ['manpower']); assert.equal(kits('both', { duoCents: 750 }).kitsCents, 7500);
   assert.equal(kits('jelly', {}, { extraSet: true }).kitsCents, 4400); assert.equal(kits('both', {}, { costs: { kitsCents: 9900 } }).kitsCents, 9900);
   const both = kits('both', { clickerCents: 500 }, { plan: { activity: 'both', experience: 'both', clicker: 9 } }); assert.equal(both.kitsCents, 13000);
-  assert.ok(kits('both', {}, { plan: { activity: 'both', experience: 'both', clicker: 9 } }).missing.includes('clicker cost'));
+  assert.ok(kits('both', {}, { plan: { activity: 'both', experience: 'both', clicker: 9 } }).missing.includes('9-key clicker cost'));
+});
+t('each NOMI clicker size has its own cost; a size without one uses the old single cost', () => {
+  assert.deepEqual(CLICKER_COST_SIZES, CLICKER_SIZES); for (const n of CLICKER_SIZES) assert.ok(SETTING_KEYS[`clicker${n}Cents`]);
+  const at = (clicker, S, more = {}) => partyCosts({ participants: 10, extraSet: false, totalCents: 50000, plan: { activity: 'clicker', clicker }, lines: { addons: [] }, ...more }, S);
+  const S = { clicker4Cents: 300, clicker9Cents: 700, staffCents: 0 };
+  assert.deepEqual([at(4, S).kitsCents, at(9, S).kitsCents], [3000, 7000]); assert.deepEqual(at(9, S).kitLines, [{ name: '9-key clicker', n: 10, cents: 700 }]);
+  assert.deepEqual(at(6, S).missing, ['6-key clicker cost']); assert.equal(at(6, { ...S, clickerCents: 400 }).kitsCents, 4000);
+  assert.equal(at(9, S, { friendSquishy: true, partyItem: 'clicker' }).giftCents, 700); // the gift is the size they booked
+  assert.equal(partyCosts({ participants: 10, extraSet: false, totalCents: 50000, friendSquishy: true, partyItem: 'clicker', plan: { activity: 'squishy', experience: 'jelly' }, lines: { addons: [] } }, S).giftCents, 300);
 });
 t('a revision keeps the quoted unit prices for items already on the booking', () => {
   const p = { participants: 15, experience: 'both', wax: false, addons: [] }, rates = ratesOf(p);

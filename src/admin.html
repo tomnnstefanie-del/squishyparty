@@ -66,7 +66,14 @@ __HEADER__
                 <label>Jelly squishy ($)<input name="jellyCents" data-money inputmode="decimal"></label>
                 <label>Crunchy squishy ($)<input name="crunchyCents" data-money inputmode="decimal"></label>
                 <label>Squishy Duo ($)<input name="duoCents" data-money inputmode="decimal"></label>
-                <label>NOMI clicker ($)<input name="clickerCents" data-money inputmode="decimal" placeholder="not set yet"></label>
+              </fieldset>
+              <fieldset id="cost-clickers"><legend>NOMI clickers, each</legend>
+                <label>4 keys ($)<input name="clicker4Cents" data-money inputmode="decimal" placeholder="not set yet"></label>
+                <label>5 keys ($)<input name="clicker5Cents" data-money inputmode="decimal" placeholder="not set yet"></label>
+                <label>6 keys ($)<input name="clicker6Cents" data-money inputmode="decimal" placeholder="not set yet"></label>
+                <label>8 keys ($)<input name="clicker8Cents" data-money inputmode="decimal" placeholder="not set yet"></label>
+                <label>9 keys ($)<input name="clicker9Cents" data-money inputmode="decimal" placeholder="not set yet"></label>
+                <p class="ad-fine" id="cost-click-note" hidden></p>
               </fieldset>
               <fieldset><legend>Manpower</legend>
                 <label>Usual cost per party ($)<input name="staffCents" data-money inputmode="decimal" placeholder="not set yet"></label>
@@ -444,6 +451,8 @@ __FOOTER__
         var l = el('label', null, d.label + ' (' + (d.dir === 'le' ? '≤' : '≥') + (d.unit === '$' ? ' $' : d.unit === '%' ? ' %' : d.unit === ': 1' ? ' x : 1' : '') + ')'), i = el('input');
         i.type = 'number'; i.name = d.key; i.min = '0'; i.step = 'any'; i.placeholder = String(d.default); l.appendChild(i); tf.appendChild(l);
       });
+      // Sizes without their own cost still use the single clicker cost saved before 30 Dec 2026
+      var blank = [4, 5, 6, 8, 9].filter(function(n){ return S['clicker' + n + 'Cents'] == null; }), cn = $('cost-click-note'); cn.hidden = !blank.length || S.clickerCents == null; cn.textContent = cn.hidden ? '' : 'Empty boxes use ' + money(S.clickerCents) + ', the one clicker cost you saved before.';
       [$('sc-form'), $('cost-form')].forEach(function(f){ Array.prototype.forEach.call(f.elements, function(i){ if (!i.name) return; var v = i.name in s.targets ? s.targets[i.name] : S[i.name]; if (v == null) v = (last.kitDefaults || {})[i.name]; i.value = v == null ? '' : i.hasAttribute('data-money') ? String(v / 100) : v; }); });
       $('sc-reason').value = '';
       $('sc-saved').textContent = S.savedAt ? 'Last saved ' + when(S.savedAt) + ' by ' + S.savedBy : 'Not saved yet. The targets shown are the plan’s defaults.'; $('cost-saved').textContent = S.savedAt ? $('sc-saved').textContent : '';
@@ -765,7 +774,7 @@ __FOOTER__
   function costsSec(box, b){
     var s = sec(box, 'Profit'), e = b.earned, c = b.costs || { staff:[], other:[] }, S = S0(last.scorecard || {});
     var dl = el('dl', 'mg-bill'); function row(k, v, cls){ dl.appendChild(el('dt', cls, k)); dl.appendChild(el('dd', cls, v)); }
-    row('Customer pays', money(e.salesCents)); row('Kits' + (e.kitLines.length ? ': ' + e.kitLines.map(function(k){ return k.n + ' ' + k.name + (k.name === 'clicker' && k.n > 1 ? 's' : '') + ' × ' + money(k.cents); }).join(' + ') : ''), minus(e.kitsCents)); row(e.staffActual ? 'Manpower' : 'Manpower, usual cost', minus(e.staffCents));
+    row('Customer pays', money(e.salesCents)); row('Kits' + (e.kitLines.length ? ': ' + e.kitLines.map(function(k){ return k.n + ' ' + k.name + (/clicker$/.test(k.name) && k.n > 1 ? 's' : '') + ' × ' + money(k.cents); }).join(' + ') : ''), minus(e.kitsCents)); row(e.staffActual ? 'Manpower' : 'Manpower, usual cost', minus(e.staffCents));
     if (e.partnerCents) row('Partner vendors', minus(e.partnerCents)); if (e.otherCents) row('Other costs', minus(e.otherCents)); if (e.giftCents + e.rewardCents) row('Free gift and reward', minus(e.giftCents + e.rewardCents));
     row(e.missing.length ? 'Left so far' : 'Profit', money(e.profitCents) + (e.missing.length || e.marginPct == null ? '' : ' (' + e.marginPct + '%)'), 'tot'); s.appendChild(dl);
     if (e.missing.length) s.appendChild(el('p', 'mg-warn', 'Not counted yet: ' + e.missing.join(', ') + '. Add it below, or once for every party under Money → Your usual costs.'));
